@@ -127,8 +127,8 @@ python -m venv .venv
 With an existing local MCEG development environment that includes its
 `symbolic` extra (SymPy 1.14.x), use that environment's Python instead.
 The development dependency pins MCEG revision
-`4034c9259c9c2e7d55243d69f3ab2f22c9cc7d88`, including the clarified authoring
-guidance. Archived run records retain the MCEG revision actually used for that run.
+`ae2150985209fa4a8caf76abd0553613aafada1c`, including native model composition
+and build maps. Archived run records retain the MCEG revision actually used for that run.
 
 MCEG can render the definitions without Planetlib-specific rendering code:
 
@@ -204,6 +204,14 @@ Its Gibbs scalar does not directly return the water relation, so it needs a
 separate correspondence review. Both examples retain `unknown` assessments.
 Upstream source-formula support and target-host uncertainty remain traceable
 through immutable evidence links, with their original Subjects and Contexts.
+
+For composition after import, the optional `build --composition PATH
+--build-map PATH` arguments call MCEG's native `Composition` and `build_model`
+([specification](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/mathematical_models.md#build-from-pinned-model-uses)).
+The [two-reservoir example](examples/two_reservoirs/README.md) uses one catalog
+model twice with distinct amounts and explicitly shared standard potentials.
+The output is an ordinary MCEG contract plus its model build map; Planetlib
+does not define another composition schema or execute the model.
 
 ## Identity, revisions and reviews
 
@@ -322,7 +330,8 @@ limit, the line-coefficient LTE source function and inversion sign, and the
 Hirschmann regression at two pressures. These are bounded transcription checks,
 not new physical validation.
 
-Further work includes explicit provider mappings, multi-component and
-study-level composition, and reviews of empirical applicability. A package
-registry, solver, universal unit system and automatic support propagation are
-outside this implementation.
+Further work includes explicit provider mappings, larger study examples and
+reviews of empirical applicability. Composition currently expands one level
+of explicitly mapped model instances through MCEG. A package registry, solver,
+universal unit system and automatic support propagation are outside this
+implementation.

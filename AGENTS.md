@@ -6,10 +6,11 @@ scientific content; MCEG supplies its record types, decoding and native checks.
 Before changing record structure or tooling, read the relevant specification at
 the MCEG revision pinned in `requirements-dev.txt`. The current references are:
 
-- [Symbolic source and optional editing workflows](https://github.com/HajimeKawahara/mceg/blob/4034c9259c9c2e7d55243d69f3ab2f22c9cc7d88/docs/en/symbolic.md)
-- [Quantities and mathematical models](https://github.com/HajimeKawahara/mceg/blob/4034c9259c9c2e7d55243d69f3ab2f22c9cc7d88/docs/en/mathematical_models.md)
-- [Definitions, bindings and review pins](https://github.com/HajimeKawahara/mceg/blob/4034c9259c9c2e7d55243d69f3ab2f22c9cc7d88/docs/en/equations.md)
-- [Claims, evidence and assessment history](https://github.com/HajimeKawahara/mceg/blob/4034c9259c9c2e7d55243d69f3ab2f22c9cc7d88/docs/en/assessment_lifecycle.md)
+- [Symbolic source and optional editing workflows](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/symbolic.md)
+- [Quantities and mathematical models](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/mathematical_models.md)
+- [Native model composition and build maps](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/mathematical_models.md#build-from-pinned-model-uses)
+- [Definitions, bindings and review pins](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/equations.md)
+- [Claims, evidence and assessment history](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/assessment_lifecycle.md)
 
 Distinguish MCEG requirements, optional examples and Planetlib policies in the
 PR description. Name the native APIs used and explain why any added local

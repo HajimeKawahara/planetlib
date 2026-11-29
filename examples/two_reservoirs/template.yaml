@@ -1,0 +1,128 @@
+schema_version: '0.6'
+model:
+  id: example.two_reservoirs
+  name: Two uses of the ideal mixing definition
+  description: Two reservoirs of the same components at the same fixed temperature
+    and pressure. Only the supplied standard chemical potentials are shared. All four
+    positive component amounts are prescribed independently; transfer equilibrium
+    and a finite total budget are not imposed.
+  implementation:
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points:
+    - examples/two_reservoirs/composition/model.yaml
+assumptions:
+- statement: Both reservoirs use the same component identities, fixed temperature,
+    fixed pressure and supplied standard chemical potentials.
+  evidence:
+  - example.two_reservoirs.definition
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: A structural composition example; no empirical application is assessed.
+  conditions: []
+  evidence:
+  - example.two_reservoirs.definition
+limitations:
+- statement: This example does not supply exchange equilibrium, a conserved total
+    inventory or a numerical implementation.
+  evidence:
+  - example.two_reservoirs.definition
+subjects:
+- id: example.two_reservoirs.definition
+  implementation:
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points:
+    - examples/two_reservoirs/composition/model.yaml
+  selected_files:
+    examples/two_reservoirs/template.yaml: null
+    examples/two_reservoirs/composition/model.yaml: null
+contexts:
+- id: example.two_reservoirs.authoring
+  scope: Explicit structural composition; no numerical run or physical assessment.
+claims:
+- id: example.two_reservoirs.distinct_instances
+  revision: '1'
+  kind: theoretical
+  statement: The selected ideal-mixing relations are adopted independently in two
+    reservoirs with shared standard potentials.
+  scope: Explicit mappings retain distinct component amounts, energies and mixture
+    potentials. Catalog assessments are not consumer assessments.
+evidence:
+- id: example.two_reservoirs.definition
+  kind: theory
+  summary: Authored reservoir meanings and explicit component mappings.
+  sources:
+  - examples/two_reservoirs/template.yaml
+  - examples/two_reservoirs/composition/model.yaml
+  scope: Defines the composition; no provider execution or physical support is asserted.
+quantities:
+- id: example.two_reservoirs.left.n1
+  revision: '1'
+  latex: n_{1,\mathrm{left}}
+  description: 'Left reservoir: Amount of host component 1.'
+  unit: mol
+  domain: Positive interior amount. The reservoir is distinct from the other reservoir.
+- id: example.two_reservoirs.left.n2
+  revision: '1'
+  latex: n_{2,\mathrm{left}}
+  description: 'Left reservoir: Amount of host component 2.'
+  unit: mol
+  domain: Positive interior amount. The reservoir is distinct from the other reservoir.
+- id: example.two_reservoirs.left.G
+  revision: '1'
+  latex: G_{\mathrm{left}}/(RT)
+  description: 'Left reservoir: Total extensive Gibbs energy divided by R T; this
+    is not molar Gibbs energy.'
+  unit: mol
+  domain: Positive total amount; temperature and pressure held fixed. The reservoir
+    is distinct from the other reservoir.
+- id: example.two_reservoirs.left.u1
+  revision: '1'
+  latex: u_{1,\mathrm{left}}
+  description: 'Left reservoir: Component 1 chemical potential divided by R T.'
+  unit: '1'
+  domain: Positive component amounts at fixed temperature and pressure. The reservoir
+    is distinct from the other reservoir.
+- id: example.two_reservoirs.left.u2
+  revision: '1'
+  latex: u_{2,\mathrm{left}}
+  description: 'Left reservoir: Component 2 chemical potential divided by R T.'
+  unit: '1'
+  domain: Positive component amounts at fixed temperature and pressure. The reservoir
+    is distinct from the other reservoir.
+- id: example.two_reservoirs.right.n1
+  revision: '1'
+  latex: n_{1,\mathrm{right}}
+  description: 'Right reservoir: Amount of host component 1.'
+  unit: mol
+  domain: Positive interior amount. The reservoir is distinct from the other reservoir.
+- id: example.two_reservoirs.right.n2
+  revision: '1'
+  latex: n_{2,\mathrm{right}}
+  description: 'Right reservoir: Amount of host component 2.'
+  unit: mol
+  domain: Positive interior amount. The reservoir is distinct from the other reservoir.
+- id: example.two_reservoirs.right.G
+  revision: '1'
+  latex: G_{\mathrm{right}}/(RT)
+  description: 'Right reservoir: Total extensive Gibbs energy divided by R T; this
+    is not molar Gibbs energy.'
+  unit: mol
+  domain: Positive total amount; temperature and pressure held fixed. The reservoir
+    is distinct from the other reservoir.
+- id: example.two_reservoirs.right.u1
+  revision: '1'
+  latex: u_{1,\mathrm{right}}
+  description: 'Right reservoir: Component 1 chemical potential divided by R T.'
+  unit: '1'
+  domain: Positive component amounts at fixed temperature and pressure. The reservoir
+    is distinct from the other reservoir.
+- id: example.two_reservoirs.right.u2
+  revision: '1'
+  latex: u_{2,\mathrm{right}}
+  description: 'Right reservoir: Component 2 chemical potential divided by R T.'
+  unit: '1'
+  domain: Positive component amounts at fixed temperature and pressure. The reservoir
+    is distinct from the other reservoir.
