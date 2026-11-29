@@ -127,8 +127,8 @@ python -m venv .venv
 With an existing local MCEG development environment that includes its
 `symbolic` extra (SymPy 1.14.x), use that environment's Python instead.
 The development dependency pins MCEG revision
-`ae2150985209fa4a8caf76abd0553613aafada1c`, including native model composition
-and build maps. Archived run records retain the MCEG revision actually used for that run.
+`48758890ddb2edb67d5422b87c6e3b96f27aef3a`, including native model composition
+and build maps, embedded analysis excerpts and quantity-linked Claims. Archived run records retain the MCEG revision actually used for that run.
 
 MCEG can render the definitions without Planetlib-specific rendering code:
 
@@ -207,11 +207,16 @@ through immutable evidence links, with their original Subjects and Contexts.
 
 For composition after import, the optional `build --composition PATH
 --build-map PATH` arguments call MCEG's native `Composition` and `build_model`
-([specification](https://github.com/HajimeKawahara/mceg/blob/ae2150985209fa4a8caf76abd0553613aafada1c/docs/en/mathematical_models.md#build-from-pinned-model-uses)).
+([specification](https://github.com/HajimeKawahara/mceg/blob/48758890ddb2edb67d5422b87c6e3b96f27aef3a/docs/en/mathematical_models.md#build-from-pinned-model-uses)).
 The [two-reservoir example](examples/two_reservoirs/README.md) uses one catalog
 model twice with distinct amounts and explicitly shared standard potentials.
 The output is an ordinary MCEG contract plus its model build map; Planetlib
 does not define another composition schema or execute the model.
+
+Adopter-authored analysis excerpts and Claim links to quantities pass through
+the same native records. Their source provenance and scoped assessments stay
+with the adopter; importing definitions does not create an analysis or renew
+scientific support. MCEG owns the reading format and Viewer behavior.
 
 ## Identity, revisions and reviews
 

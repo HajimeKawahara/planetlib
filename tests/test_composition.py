@@ -78,6 +78,27 @@ def test_incomplete_composition_fails_before_writing_artifacts(tmp_path, capsys)
     assert not (tmp_path / "build.json").exists()
 
 
+def test_composition_preserves_adopter_reading_and_quantity_links(tmp_path):
+    document = read_document(EXAMPLE / "template.yaml")
+    quantity = {"id": document["quantities"][0]["id"], "revision": "1"}
+    document["claims"][0]["quantities"] = [quantity]
+    evidence = document["evidence"][0]
+    evidence.update(content="## Reservoir meaning\n\nThe left amount is independently prescribed.",
+                    provenance={"role": "primary", "location": "Reservoir meaning",
+                                "inspection": "inspected", "note": "Authored example explanation."})
+    template = tmp_path / "reading.yaml"
+    template.write_text(yaml.safe_dump(document))
+    args = arguments(tmp_path)
+    args[1] = str(template)
+    assert main(args) == 0
+    contract = load_contract(tmp_path / "model.yaml")
+    assert contract.claims[0].quantities[0].model_dump() == quantity
+    actual = next(item for item in contract.evidence if item.id == evidence["id"])
+    assert actual.content == evidence["content"]
+    assert actual.provenance.location == "Reservoir meaning"
+    assert not contract.assessments
+
+
 @pytest.mark.parametrize("missing", ["--composition", "--build-map"])
 def test_composition_and_build_map_are_requested_together(tmp_path, missing):
     args = arguments(tmp_path)
