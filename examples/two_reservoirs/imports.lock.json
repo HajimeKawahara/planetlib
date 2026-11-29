@@ -1,0 +1,14 @@
+{
+  "format": "planetlib.imports.v1",
+  "imports": [
+    {
+      "path": "catalog/thermodynamics/ideal_mixing.yaml",
+      "sha256": "0fbbdf423426ff88c114f734ea11073f71f8daf1118a82351cdc59707dce0fb7",
+      "model": {
+        "id": "planetlib.thermodynamics.ideal_mixing.model",
+        "revision": "1",
+        "sha256": "ff4484ea799cc1bcce2f2e4873a3aab634d3ea9632e9da2daef0e541b46f0320"
+      }
+    }
+  ]
+}

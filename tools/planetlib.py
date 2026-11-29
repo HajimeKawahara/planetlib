@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from copy import deepcopy
 from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 from typing import Literal
@@ -13,6 +14,7 @@ from pydantic import Field, TypeAdapter
 import yaml
 
 from mceg import ContractV06, load_contract, mathematical_model_digest, trace_provenance
+from mceg.build import Composition, build_model
 from mceg.equation_checks import equation_checks
 from mceg.integrity import file_integrity
 from mceg.schema import Record, Text
@@ -171,7 +173,13 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("template", type=Path)
     build.add_argument("--lock", required=True, type=Path)
     build.add_argument("--output", required=True, type=Path)
+    build.add_argument("--composition", type=Path,
+                       help="Compose the imported definitions with native MCEG")
+    build.add_argument("--build-map", type=Path,
+                       help="Write native MCEG composition provenance as JSON")
     args = parser.parse_args(argv)
+    if args.command == "build" and bool(args.composition) != bool(args.build_map):
+        parser.error("--composition and --build-map must be supplied together")
     try:
         if args.command == "check":
             failures = check()
@@ -180,10 +188,24 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             print("Catalog and adoption pins valid (structure and identity only).")
         else:
+            if args.composition:
+                paths = [args.template, args.lock, args.composition, args.output, args.build_map]
+                for index, path in enumerate(paths):
+                    for previous in paths[:index]:
+                        if path.resolve() == previous.resolve() or (
+                            path.exists() and previous.exists() and path.samefile(previous)
+                        ):
+                            raise ValueError("Composition input and output paths must be distinct")
             contract = assemble(args.template, args.lock)
+            if args.composition:
+                composition = Composition.model_validate(read_document(args.composition))
+                contract, build_map = build_model(contract, composition)
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(yaml.safe_dump(contract.model_dump(mode="json"),
                                                   sort_keys=False), encoding="utf-8")
+            if args.build_map:
+                args.build_map.parent.mkdir(parents=True, exist_ok=True)
+                args.build_map.write_text(json.dumps(build_map, indent=2) + "\n", encoding="utf-8")
             print(f"Wrote {args.output} (no support transferred).")
     except (OSError, ValueError, yaml.YAMLError) as exc:
         print(str(exc), file=sys.stderr)

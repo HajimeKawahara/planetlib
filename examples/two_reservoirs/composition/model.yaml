@@ -1,0 +1,35 @@
+id: example.two_reservoirs.model
+revision: '1'
+description: Independent binary ideal mixtures with explicitly shared standards.
+scope: >-
+  Two reservoirs of the same components at the same fixed temperature and pressure.
+  Only the supplied standard chemical potentials are shared. All four positive
+  component amounts are prescribed independently; transfer equilibrium and a finite
+  total budget are not imposed.
+quantities:
+  u01: {quantity: {id: planetlib.thermodynamics.ideal_mixing.u01, revision: '1'}, role: input}
+  u02: {quantity: {id: planetlib.thermodynamics.ideal_mixing.u02, revision: '1'}, role: input}
+  left_n1: {quantity: {id: example.two_reservoirs.left.n1, revision: '1'}, role: input}
+  left_n2: {quantity: {id: example.two_reservoirs.left.n2, revision: '1'}, role: input}
+  left_G: {quantity: {id: example.two_reservoirs.left.G, revision: '1'}, role: derived}
+  left_u1: {quantity: {id: example.two_reservoirs.left.u1, revision: '1'}, role: derived}
+  left_u2: {quantity: {id: example.two_reservoirs.left.u2, revision: '1'}, role: derived}
+  right_n1: {quantity: {id: example.two_reservoirs.right.n1, revision: '1'}, role: input}
+  right_n2: {quantity: {id: example.two_reservoirs.right.n2, revision: '1'}, role: input}
+  right_G: {quantity: {id: example.two_reservoirs.right.G, revision: '1'}, role: derived}
+  right_u1: {quantity: {id: example.two_reservoirs.right.u1, revision: '1'}, role: derived}
+  right_u2: {quantity: {id: example.two_reservoirs.right.u2, revision: '1'}, role: derived}
+components:
+  left:
+    model:
+      id: planetlib.thermodynamics.ideal_mixing.model
+      revision: '1'
+      sha256: ff4484ea799cc1bcce2f2e4873a3aab634d3ea9632e9da2daef0e541b46f0320
+    quantities: {u01: u01, u02: u02, n1: left_n1, n2: left_n2, G: left_G, u1: left_u1, u2: left_u2}
+  right:
+    model:
+      id: planetlib.thermodynamics.ideal_mixing.model
+      revision: '1'
+      sha256: ff4484ea799cc1bcce2f2e4873a3aab634d3ea9632e9da2daef0e541b46f0320
+    quantities: {u01: u01, u02: u02, n1: right_n1, n2: right_n2, G: right_G, u1: right_u1, u2: right_u2}
+relations: []
