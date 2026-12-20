@@ -110,6 +110,21 @@ grid, atmosphere or empirical application. ExoJAX retains its own bindings,
 numerical comparisons and assessments. Catalog expressions remain the only
 maintained shared formula source.
 
+## Eclipse observations and entropy evolution
+
+Three revision 1 models come from the [WASP-18b example](https://github.com/HajimeKawahara/exojax-examples/tree/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b).
+
+| Model | Scope |
+| --- | --- |
+| [planetlib.radiation.eclipse.flux_ratio](catalog/radiation/eclipse.yaml) | Apply common pixel weights to the planetary and stellar surface spectra separately, then scale their ratio by the projected area ratio. |
+| [planetlib.radiation.eclipse.contributions](catalog/radiation/eclipse.yaml) | Split thermal emission among LTE absorbers before binning. Normalize the atmospheric contribution per decade of pressure, keeping reflection and the bottom separate. |
+| [planetlib.atmosphere.entropy_dynamics.group](catalog/atmosphere/entropy_dynamics.yaml) | Compute the specific entropy tendency of a fixed isentropic group from net heating and cell masses and temperatures. |
+
+The [symbolic tests](tests/test_eclipse_entropy.py) include transparent layers,
+unequal pressure widths and cancellation of internal fluxes. The numerical
+transfer, molecular detection claims and stability of individual equilibria
+remain separate questions.
+
 ## Inspect and check
 
 Use Python 3.10 or later. Development tooling pins the inspected MCEG commit

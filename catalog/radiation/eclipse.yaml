@@ -1,0 +1,318 @@
+schema_version: '0.6'
+model:
+  id: planetlib.radiation.eclipse.catalog
+  name: Secondary eclipse flux ratios and thermal contributions
+  description: Binned planet-to-star flux ratio and source accounting at fixed atmospheric state.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/radiation/eclipse.yaml]
+subjects:
+- id: planetlib.radiation.eclipse.definition
+  implementation: *catalog
+  selected_files: {catalog/radiation/eclipse.yaml: null}
+contexts:
+- id: planetlib.radiation.eclipse.extraction
+  scope: Initial definitions with separate mathematical, source and applicability reviews.
+evidence:
+- id: planetlib.radiation.eclipse.source
+  kind: implementation
+  summary: The pixel_flux_ratio and emission_budget functions and the per-bin pressure normalization test.
+  scope: Extraction of conventions from the pinned WASP-18b example.
+  sources:
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/examples/_rce_observation.py#L188-L217
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/examples/_rce_wasp18b.py#L426-L437
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/examples/_rce_wasp18b_emission.py#L12-L78
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/tests/rce_study/test_profile.py#L65-L89
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/mceg/studies/wasp18b/contract.yaml#L514-L536
+  provenance:
+    role: implementation
+    location: The pixel_flux_ratio and emission_budget functions and the per-bin pressure normalization test.
+    inspection: partial
+    note: The example retains its numerical evidence and study-specific assessments.
+assumptions:
+- statement: Both surface spectra use the same density convention and a common linear instrument response.
+  evidence: &source [planetlib.radiation.eclipse.source]
+limitations:
+- statement: An absorber share at fixed opacity and temperature cannot establish a detection or predict a refit.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: An adopter must justify the physical assumptions for its target.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.radiation.eclipse.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: The binned ratio preserves additive flux components and the atmospheric density integrates to one over log10 pressure.
+  scope: Conditional identities for the specified quantities and units.
+  mathematical_models: &models
+  - {id: planetlib.radiation.eclipse.flux_ratio, revision: '1'}
+  - {id: planetlib.radiation.eclipse.contributions, revision: '1'}
+- id: planetlib.radiation.eclipse.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The selected relations preserve the conventions of the cited implementation.
+  scope: Correspondence to the selected operations requires a separate review.
+  mathematical_models: *models
+- id: planetlib.radiation.eclipse.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The relations describe a chosen atmosphere to the required accuracy.
+  scope: A target atmosphere and an error budget must be supplied.
+  mathematical_models: *models
+equations:
+- id: planetlib.radiation.eclipse.area_ratio
+  revision: '1'
+  description: Projected area ratio of two disks.
+  scope: Geometric scaling for uniform disks or equivalent disk-averaged surface fluxes at the same distance.
+  sympy:
+    expression: "Equality(Symbol('A'), Pow(Symbol('R'), Integer(2)))"
+  symbols:
+    R: &R {latex: '\left(R_p/R_\star\right)', description: Planet-to-star radius ratio., unit: '1'}
+    A: &A {latex: A, description: Planet-to-star projected area ratio., unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.eclipse.binned_ratio
+  revision: '1'
+  description: Apply the same linear bin weights to each surface spectrum before dividing.
+  scope: One bin with a positive weighted stellar flux. The denominator is stellar flux alone.
+  assumptions:
+  - The two pixel spectra already include the same instrument response. Hold the weights and area ratio fixed.
+  - A common conversion from per wavenumber to per Hz cancels. Convert per-wavelength densities before binning.
+  sympy:
+    expression: >-
+      Equality(Symbol('D'), Mul(Symbol('A'),
+      Sum(Mul(Function('Fp')(Symbol('k')), Function('w')(Symbol('k'))), Tuple(Symbol('k'), Integer(1), Symbol('n'))),
+      Pow(Sum(Mul(Function('Fs')(Symbol('k')), Function('w')(Symbol('k'))), Tuple(Symbol('k'), Integer(1), Symbol('n'))), Integer(-1))))
+  symbols:
+    D: &D {latex: D, description: Binned planet-to-star flux ratio at the observer., unit: '1'}
+    A: *A
+    k: &k {latex: k, description: Pixel index., unit: '1'}
+    n: &n {latex: n, description: Number of sampled pixels., unit: '1'}
+    w: &w {latex: w, description: Pixel weight for the selected bin., unit: '1'}
+    Fp: &Fp {latex: F_p, description: Planetary surface flux density at a pixel., unit: erg s^-1 cm^-2 (cm^-1)^-1}
+    Fs: &Fs {latex: 'F_\star', description: Stellar surface flux density at a pixel., unit: erg s^-1 cm^-2 (cm^-1)^-1}
+  evidence: *source
+- id: planetlib.radiation.eclipse.layer_flux
+  revision: '1'
+  description: Isolate the escaping flux from one layer by scaling all its thermal source terms together.
+  scope: One native wavenumber before instrument response. The transfer is linear in the sources at fixed attenuation.
+  assumptions:
+  - Hold temperatures, composition, optical depths, other sources and the black bottom fixed. Exclude reflected light.
+  sympy:
+    expression: >-
+      Equality(Symbol('E'), Subs(Derivative(Function('F')(Symbol('a')), Tuple(Symbol('a'), Integer(1))),
+      Tuple(Symbol('a')), Tuple(Integer(1))))
+  symbols:
+    a: &a {latex: a, description: Multiplier on the selected layer source alone., unit: '1'}
+    F: &F {latex: 'F_{\rm th}', description: Emergent thermal flux density under source scaling., unit: erg s^-1 cm^-2 (cm^-1)^-1}
+    E: &E {latex: E, description: Escaping thermal flux density from this layer., unit: erg s^-1 cm^-2 (cm^-1)^-1}
+  evidence: *source
+- id: planetlib.radiation.eclipse.absorber_flux
+  revision: '1'
+  description: Allocate escaping layer emission by absorption depth with zero contribution in a transparent layer.
+  scope: One absorber in one layer at one native wavenumber. Split before the instrument response and sum over layers.
+  assumptions:
+  - LTE absorbers share the local Planck source and have additive nonnegative absorption depths with fixed fractions in the layer.
+  - Thermal transfer uses pure absorption. Hold total attenuation fixed. The bottom and reflected light are separate.
+  sympy:
+    expression: >-
+      Or(And(StrictGreaterThan(Symbol('tau'), Integer(0)), Equality(Mul(Symbol('E_s'), Symbol('tau')), Mul(Symbol('E'), Symbol('tau_s')))),
+      And(Equality(Symbol('E'), Integer(0)), Equality(Symbol('E_s'), Integer(0)),
+      Equality(Symbol('tau'), Integer(0)), Equality(Symbol('tau_s'), Integer(0))))
+  symbols:
+    E: *E
+    E_s: &Es {latex: E_s, description: Escaping flux density attributed to absorber s., unit: erg s^-1 cm^-2 (cm^-1)^-1}
+    tau: &tau {latex: '\Delta\tau', description: Total absorption depth of this layer., unit: '1'}
+    tau_s: &taus {latex: '\Delta\tau_s', description: Absorption depth of component s in this layer., unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.eclipse.atmospheric_sum
+  revision: '1'
+  description: Sum binned thermal contributions from atmospheric layers only.
+  scope: Each layer flux has passed through the same response, area scaling and stellar denominator as the full flux.
+  sympy:
+    expression: "Equality(Symbol('H'), Sum(Function('d')(Symbol('i')), Tuple(Symbol('i'), Integer(1), Symbol('N'))))"
+  symbols:
+    i: &i {latex: i, description: Atmospheric layer index from the top., unit: '1'}
+    N: &N {latex: N, description: Number of atmospheric layers., unit: '1'}
+    d: &d {latex: d, description: Contribution of one layer to the binned planet-to-star ratio., unit: '1'}
+    H: &H {latex: 'D_{\rm atm}', description: Atmospheric thermal contribution in the bin., unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.eclipse.total_ratio
+  revision: '1'
+  description: Reconstruct the binned flux ratio including the bottom and reflected starlight once each.
+  scope: Additive flux components at the same fixed geometry, bin weights and stellar denominator.
+  sympy:
+    expression: "Equality(Symbol('D'), Add(Symbol('B'), Symbol('H'), Symbol('L')))"
+  symbols:
+    D: *D
+    H: *H
+    B: &B {latex: 'D_{\rm bot}', description: Binned contribution of the attenuated black lower boundary., unit: '1'}
+    L: &L {latex: 'D_{\rm refl}', description: Binned contribution of reflected starlight., unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.eclipse.pressure_density
+  revision: '1'
+  description: Atmospheric contribution per decade of pressure normalized separately within each bin.
+  scope: Layer i with positive ordered pressure edges and positive atmospheric thermal sum. A dark bin has no normalized density.
+  sympy:
+    expression: >-
+      Equality(Symbol('C'), Mul(Pow(Symbol('H'), Integer(-1)), Function('d')(Symbol('i')), log(Integer(10)),
+      Pow(log(Mul(Symbol('P_base'), Pow(Symbol('P_top'), Integer(-1)))), Integer(-1))))
+  symbols:
+    i: *i
+    d: *d
+    H: *H
+    P_top: &pt {latex: P_t, description: Pressure at the top of layer i., unit: bar}
+    P_base: &pb {latex: P_b, description: Pressure at the base of layer i., unit: bar}
+    C: &C {latex: C_i, description: Normalized thermal contribution density of layer i., unit: dex^-1}
+  evidence: *source
+quantities:
+- {id: planetlib.radiation.eclipse.quantity.R, revision: '1', <<: *R, domain: Positive real}
+- {id: planetlib.radiation.eclipse.quantity.A, revision: '1', <<: *A, domain: Positive real}
+- {id: planetlib.radiation.eclipse.quantity.k, revision: '1', <<: *k, domain: Integer from 1 through n}
+- {id: planetlib.radiation.eclipse.quantity.n, revision: '1', <<: *n, domain: Positive integer}
+- {id: planetlib.radiation.eclipse.quantity.w, revision: '1', <<: *w, domain: Nonnegative with at least one positive weight,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.k, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.Fp, revision: '1', <<: *Fp, domain: Nonnegative real,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.k, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.Fs, revision: '1', <<: *Fs, domain: Positive weighted sum in the selected bin,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.k, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.D, revision: '1', <<: *D, domain: Nonnegative real}
+- {id: planetlib.radiation.eclipse.quantity.a, revision: '1', <<: *a, domain: Neighborhood of one}
+- {id: planetlib.radiation.eclipse.quantity.F, revision: '1', <<: *F, domain: Differentiable and affine in a,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.a, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.E, revision: '1', <<: *E, domain: Nonnegative real}
+- {id: planetlib.radiation.eclipse.quantity.E_s, revision: '1', <<: *Es, domain: From zero through E}
+- {id: planetlib.radiation.eclipse.quantity.tau, revision: '1', <<: *tau, domain: Nonnegative real}
+- {id: planetlib.radiation.eclipse.quantity.tau_s, revision: '1', <<: *taus, domain: From zero through tau}
+- {id: planetlib.radiation.eclipse.quantity.i, revision: '1', <<: *i, domain: Integer from 1 through N}
+- {id: planetlib.radiation.eclipse.quantity.N, revision: '1', <<: *N, domain: Positive integer}
+- {id: planetlib.radiation.eclipse.quantity.d, revision: '1', <<: *d, domain: Nonnegative real,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.i, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.H, revision: '1', <<: *H, domain: Nonnegative and strictly positive for normalization}
+- {id: planetlib.radiation.eclipse.quantity.B, revision: '1', <<: *B, domain: Nonnegative real}
+- {id: planetlib.radiation.eclipse.quantity.L, revision: '1', <<: *L, domain: Nonnegative real}
+- {id: planetlib.radiation.eclipse.quantity.P_top, revision: '1', <<: *pt, domain: Positive real,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.i, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.P_base, revision: '1', <<: *pb, domain: Greater than P_top,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.i, revision: '1'}]}
+- {id: planetlib.radiation.eclipse.quantity.C, revision: '1', <<: *C, domain: Nonnegative real,
+  coordinates: [{id: planetlib.radiation.eclipse.quantity.i, revision: '1'}]}
+mathematical_models:
+- id: planetlib.radiation.eclipse.flux_ratio
+  revision: '1'
+  description: Planet-to-star flux ratio from two sampled surface spectra.
+  scope: One secondary eclipse bin at fixed geometry. The instrument response and weights are supplied.
+  quantities:
+    R: {role: parameter, quantity: {id: planetlib.radiation.eclipse.quantity.R, revision: '1'}}
+    n: {role: parameter, quantity: {id: planetlib.radiation.eclipse.quantity.n, revision: '1'}}
+    k: {role: coordinate, quantity: {id: planetlib.radiation.eclipse.quantity.k, revision: '1'}}
+    w: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.w, revision: '1'}}
+    Fp: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.Fp, revision: '1'}}
+    Fs: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.Fs, revision: '1'}}
+    A: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.A, revision: '1'}}
+    D: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.D, revision: '1'}}
+  relations:
+  - id: area_ratio
+    role: Geometric scaling
+    equation: {id: planetlib.radiation.eclipse.area_ratio, revision: '1'}
+    quantities: {R: R, A: A}
+  - id: binned_ratio
+    role: Observation
+    equation: {id: planetlib.radiation.eclipse.binned_ratio, revision: '1'}
+    quantities: {D: D, A: A, k: k, n: n, w: w, Fp: Fp, Fs: Fs}
+- id: planetlib.radiation.eclipse.contributions
+  revision: '1'
+  description: Thermal flux by layer and absorber, with a pressure density for each observed bin.
+  scope: Native source attribution and binned accounting at fixed atmospheric state. The adopter applies the flux-ratio operator to each component between these stages.
+  quantities:
+    a: {role: coordinate, quantity: {id: planetlib.radiation.eclipse.quantity.a, revision: '1'}}
+    i: {role: coordinate, quantity: {id: planetlib.radiation.eclipse.quantity.i, revision: '1'}}
+    N: {role: parameter, quantity: {id: planetlib.radiation.eclipse.quantity.N, revision: '1'}}
+    F: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.F, revision: '1'}}
+    tau: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.tau, revision: '1'}}
+    tau_s: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.tau_s, revision: '1'}}
+    d: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.d, revision: '1'}}
+    B: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.B, revision: '1'}}
+    L: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.L, revision: '1'}}
+    P_top: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.P_top, revision: '1'}}
+    P_base: {role: input, quantity: {id: planetlib.radiation.eclipse.quantity.P_base, revision: '1'}}
+    E: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.E, revision: '1'}}
+    E_s: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.E_s, revision: '1'}}
+    H: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.H, revision: '1'}}
+    D: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.D, revision: '1'}}
+    C: {role: derived, quantity: {id: planetlib.radiation.eclipse.quantity.C, revision: '1'}}
+  relations:
+  - id: layer_flux
+    role: Source response
+    equation: {id: planetlib.radiation.eclipse.layer_flux, revision: '1'}
+    quantities: {a: a, F: F, E: E}
+  - id: absorber_flux
+    role: Local LTE partition
+    equation: {id: planetlib.radiation.eclipse.absorber_flux, revision: '1'}
+    kind: constraint
+    quantities: {E: E, E_s: E_s, tau: tau, tau_s: tau_s}
+  - id: atmospheric_sum
+    role: Atmospheric normalization
+    equation: {id: planetlib.radiation.eclipse.atmospheric_sum, revision: '1'}
+    quantities: {i: i, N: N, d: d, H: H}
+  - id: total_ratio
+    role: Flux budget
+    equation: {id: planetlib.radiation.eclipse.total_ratio, revision: '1'}
+    quantities: {D: D, H: H, B: B, L: L}
+  - id: pressure_density
+    role: Contribution per dex
+    equation: {id: planetlib.radiation.eclipse.pressure_density, revision: '1'}
+    quantities: {i: i, d: d, H: H, P_top: P_top, P_base: P_base, C: C}
+assessments:
+- id: planetlib.radiation.eclipse.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.radiation.eclipse.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.radiation.eclipse.definition
+  context: planetlib.radiation.eclipse.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.eclipse.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.radiation.eclipse.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.radiation.eclipse.definition
+  context: planetlib.radiation.eclipse.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.eclipse.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.radiation.eclipse.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.radiation.eclipse.definition
+  context: planetlib.radiation.eclipse.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.radiation.eclipse.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.radiation.eclipse.mathematical_consistency.initial
+  action: Check the symbolic identities and limiting cases.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.eclipse.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.radiation.eclipse.source_correspondence.initial
+  action: Compare the pinned source with the equations and unit conventions.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.eclipse.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.radiation.eclipse.physical_applicability.initial
+  action: Specify the atmosphere and compare independent physical evidence.
+  completion: Record a separate assessment with evidence for this claim.
