@@ -1,0 +1,212 @@
+schema_version: '0.6'
+model:
+  id: planetlib.atmosphere.entropy_dynamics.catalog
+  name: Specific entropy evolution under instantaneous convection
+  description: Energy balance for a contiguous isentropic group or one radiative cell.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/atmosphere/entropy_dynamics.yaml]
+subjects:
+- id: planetlib.atmosphere.entropy_dynamics.definition
+  implementation: *catalog
+  selected_files: {catalog/atmosphere/entropy_dynamics.yaml: null}
+contexts:
+- id: planetlib.atmosphere.entropy_dynamics.extraction
+  scope: Initial definitions with separate mathematical, source and applicability reviews.
+evidence:
+- id: planetlib.atmosphere.entropy_dynamics.source
+  kind: implementation
+  summary: Group heating and heat storage in thermal.energy and the three original thermal relations.
+  scope: Extraction of conventions from the pinned WASP-18b example.
+  sources:
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/tools/rce/thermal.py#L35-L41
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/mceg/studies/wasp18b/contract.yaml#L571-L599
+  - https://github.com/HajimeKawahara/exojax-examples/blob/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b/results/_rce_wasp18b_p8_convective_stability.py#L1-L15
+  provenance:
+    role: implementation
+    location: Group heating and heat storage in thermal.energy and the three original thermal relations.
+    inspection: partial
+    note: The example retains its numerical evidence and study-specific assessments.
+assumptions:
+- statement: Pressure and elemental inventories are fixed. Convection redistributes energy only within each fixed group.
+  evidence: &source [planetlib.atmosphere.entropy_dynamics.source]
+limitations:
+- statement: A local tendency does not establish stability, branch occupancy or the evolution across a change of groups.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: An adopter must justify the physical assumptions for its target.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.atmosphere.entropy_dynamics.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: Summing the cell energy balances gives the group entropy rate with cancellation of internal fluxes.
+  scope: Conditional identities for the specified quantities and units.
+  mathematical_models: &models
+  - {id: planetlib.atmosphere.entropy_dynamics.group, revision: '1'}
+- id: planetlib.atmosphere.entropy_dynamics.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The selected relations preserve the conventions of the cited implementation.
+  scope: Correspondence to the selected operations requires a separate review.
+  mathematical_models: *models
+- id: planetlib.atmosphere.entropy_dynamics.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The relations describe a chosen atmosphere to the required accuracy.
+  scope: A target atmosphere and an error budget must be supplied.
+  mathematical_models: *models
+equations:
+- id: planetlib.atmosphere.entropy_dynamics.heating
+  revision: '1'
+  description: Radiative energy entering the group per unit area and time.
+  scope: Upward net flux is positive everywhere. Convective flux vanishes at both exterior faces and cancels internally.
+  sympy:
+    expression: "Equality(Symbol('Q'), Add(Symbol('F_base'), Mul(Integer(-1), Symbol('F_top'))))"
+  symbols:
+    F_base: &base {latex: F_b, description: Net radiative flux at the lower face., unit: erg cm^-2 s^-1}
+    F_top: &top {latex: F_t, description: Net radiative flux at the upper face., unit: erg cm^-2 s^-1}
+    Q: &heat {latex: Q, description: Group heating per area., unit: erg cm^-2 s^-1}
+  evidence: *source
+- id: planetlib.atmosphere.entropy_dynamics.mass_temperature
+  revision: '1'
+  description: Sum cell column masses weighted by temperature.
+  scope: One fixed group of N cells at positive absolute temperature. A massless lower boundary carries no storage.
+  sympy:
+    expression: >-
+      Equality(Symbol('W'), Sum(Mul(Function('T')(Symbol('i')), Function('m')(Symbol('i'))),
+      Tuple(Symbol('i'), Integer(1), Symbol('N'))))
+  symbols:
+    i: &cell {latex: i, description: Cell index within the group., unit: '1'}
+    N: &count {latex: N, description: Number of cells in this group., unit: '1'}
+    m: &mass {latex: m, description: Cell mass per horizontal area., unit: g cm^-2}
+    T: &temp {latex: T, description: Cell temperature., unit: K}
+    W: &weight {latex: W, description: Temperature-weighted column mass., unit: g K cm^-2}
+  evidence: *source
+- id: planetlib.atmosphere.entropy_dynamics.entropy_capacity
+  revision: '1'
+  description: Convert the group weight to cgs energy per area per unit SI specific entropy.
+  scope: One joule per kilogram equals ten thousand erg per gram.
+  sympy:
+    expression: "Equality(Symbol('G'), Mul(Integer(10000), Symbol('W')))"
+  symbols:
+    W: *weight
+    G: &capacity {latex: G, description: Energy storage per unit change of group entropy., unit: erg cm^-2 / (J kg^-1 K^-1)}
+  evidence: *source
+- id: planetlib.atmosphere.entropy_dynamics.rate
+  revision: '1'
+  description: The cells in the group share one specific entropy tendency.
+  scope: Instantaneous isentropic adjustment at fixed pressures and elemental inventories with no additional heat source.
+  sympy:
+    expression: "Equality(Symbol('rate'), Mul(Pow(Symbol('G'), Integer(-1)), Symbol('Q')))"
+  symbols:
+    Q: *heat
+    G: *capacity
+    rate: &rate {latex: '\dot{s}', description: Time rate of change of mass-specific entropy., unit: J kg^-1 K^-1 s^-1}
+  evidence: *source
+quantities:
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.F_base, revision: '1', domain: Real, <<: *base}
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.F_top, revision: '1', domain: Real, <<: *top}
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.Q, revision: '1', domain: Real, <<: *heat}
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.i, revision: '1', domain: Integer from 1 through N, <<: *cell}
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.N, revision: '1', domain: Positive integer, <<: *count}
+- id: planetlib.atmosphere.entropy_dynamics.quantity.m
+  revision: '1'
+  <<: *mass
+  coordinates: &cells [{id: planetlib.atmosphere.entropy_dynamics.quantity.i, revision: '1'}]
+  domain: Positive real
+- id: planetlib.atmosphere.entropy_dynamics.quantity.T
+  revision: '1'
+  <<: *temp
+  coordinates: *cells
+  domain: Positive real
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.W, revision: '1', domain: Positive real, <<: *weight}
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.G, revision: '1', domain: Positive real, <<: *capacity}
+- {id: planetlib.atmosphere.entropy_dynamics.quantity.rate, revision: '1', domain: Real, <<: *rate}
+mathematical_models:
+- id: planetlib.atmosphere.entropy_dynamics.group
+  revision: '1'
+  description: Specific entropy tendency of a group from supplied radiative fluxes and cell properties.
+  scope: Fixed membership, including a radiative singleton. No group selection, heat storage at the bottom boundary or stability criterion.
+  quantities:
+    F_base: {role: input, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.F_base, revision: '1'}}
+    F_top: {role: input, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.F_top, revision: '1'}}
+    Q: {role: derived, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.Q, revision: '1'}}
+    i: {role: coordinate, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.i, revision: '1'}}
+    N: {role: parameter, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.N, revision: '1'}}
+    m: {role: input, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.m, revision: '1'}}
+    T: {role: input, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.T, revision: '1'}}
+    W: {role: derived, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.W, revision: '1'}}
+    G: {role: derived, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.G, revision: '1'}}
+    rate: {role: derived, quantity: {id: planetlib.atmosphere.entropy_dynamics.quantity.rate, revision: '1'}}
+  relations:
+  - id: flux_difference
+    role: Net heating
+    equation: {id: planetlib.atmosphere.entropy_dynamics.heating, revision: '1'}
+    quantities: {F_base: F_base, F_top: F_top, Q: Q}
+  - id: weight
+    role: Group sum
+    equation: {id: planetlib.atmosphere.entropy_dynamics.mass_temperature, revision: '1'}
+    quantities: {i: i, N: N, m: m, T: T, W: W}
+  - id: capacity
+    role: Unit conversion
+    equation: {id: planetlib.atmosphere.entropy_dynamics.entropy_capacity, revision: '1'}
+    quantities: {W: W, G: G}
+  - id: tendency
+    role: Energy conservation
+    equation: {id: planetlib.atmosphere.entropy_dynamics.rate, revision: '1'}
+    quantities: {Q: Q, G: G, rate: rate}
+assessments:
+- id: planetlib.atmosphere.entropy_dynamics.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.entropy_dynamics.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.atmosphere.entropy_dynamics.definition
+  context: planetlib.atmosphere.entropy_dynamics.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.entropy_dynamics.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.entropy_dynamics.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.atmosphere.entropy_dynamics.definition
+  context: planetlib.atmosphere.entropy_dynamics.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.entropy_dynamics.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.entropy_dynamics.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.atmosphere.entropy_dynamics.definition
+  context: planetlib.atmosphere.entropy_dynamics.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.atmosphere.entropy_dynamics.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.atmosphere.entropy_dynamics.mathematical_consistency.initial
+  action: Check the symbolic identities and limiting cases.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.atmosphere.entropy_dynamics.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.atmosphere.entropy_dynamics.source_correspondence.initial
+  action: Compare the pinned source with the equations and unit conventions.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.atmosphere.entropy_dynamics.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.atmosphere.entropy_dynamics.physical_applicability.initial
+  action: Specify the atmosphere and compare independent physical evidence.
+  completion: Record a separate assessment with evidence for this claim.
