@@ -94,6 +94,7 @@ implementation inspection from inspection of original literature.
 | [Atmospheric columns](catalog/atmosphere/columns.yaml) | Cross section times column, geometric and pressure columns, mass/number mixing conversion, CIA and inverse-square hydrostatic balance | Constant layer gravity/composition for the pressure-column approximation; radial profiles and a boundary for hydrostatic integration. |
 | [Pure absorption](catalog/radiation/pure_absorption.yaml) | Ray transfer, transmission, homogeneous-layer solution and outgoing angular flux | Physical specific intensity; thermal closure, incoming boundary, angular quadrature and source interpolation remain external. |
 | [Spherical transmission](catalog/radiation/spherical_transmission.yaml) | Spherical chord depth, blocked area, bottom-radius normalization and stellar transit depth | Spherical pure absorption, an opaque bottom and specified top; quadrature, refraction and limb-dependent stellar illumination require their own models. |
+| [Line mixing](catalog/spectroscopy/line_mixing.yaml) | Modified exponential gap transfer, detailed balance, a complex response and a shared Doppler velocity | The absorber, transition selection, collision coefficients, baseline algorithm and validation data are supplied by the adopter. |
 | [Observation operators](catalog/spectroscopy/observation.yaml) | Gaussian velocity kernel, nonrelativistic RV sampling, quadratic limb darkening, normalized rotation and convolution | Constant local spectrum for the rotational kernel; finite grids, interpolation, edge policies and exposure integration remain provider choices. |
 
 Spectral cross sections use a per-absorber basis. Column relations provide the
@@ -141,8 +142,8 @@ python -m venv .venv
 
 With an existing local MCEG development environment that includes its
 `symbolic` extra (SymPy 1.14.x), use that environment's Python instead.
-The development dependency pins MCEG revision
-`48758890ddb2edb67d5422b87c6e3b96f27aef3a`, including native model composition
+The development dependency pins MCEG 0.2.3 at revision
+`11c80c1c37a1b58cd3bba16d52a5a76a93556f78`, including native model composition
 and build maps, embedded analysis excerpts and quantity-linked Claims. Archived run records retain the MCEG revision actually used for that run.
 
 MCEG can render the definitions without Planetlib-specific rendering code:
@@ -222,7 +223,7 @@ through immutable evidence links, with their original Subjects and Contexts.
 
 For composition after import, the optional `build --composition PATH
 --build-map PATH` arguments call MCEG's native `Composition` and `build_model`
-([specification](https://github.com/HajimeKawahara/mceg/blob/48758890ddb2edb67d5422b87c6e3b96f27aef3a/docs/en/mathematical_models.md#build-from-pinned-model-uses)).
+([specification](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/mathematical_models.md#build-from-pinned-model-uses)).
 The [two-reservoir example](examples/two_reservoirs/README.md) uses one catalog
 model twice with distinct amounts and explicitly shared standard potentials.
 The output is an ordinary MCEG contract plus its model build map; Planetlib

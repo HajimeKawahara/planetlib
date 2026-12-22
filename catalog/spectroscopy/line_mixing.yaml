@@ -1,0 +1,465 @@
+schema_version: '0.6'
+model:
+  id: planetlib.spectroscopy.line_mixing.catalog
+  name: LTE line mixing for a finite group
+  description: Collisional transfer between transitions changes the absorption profile even when their widths and strengths are held fixed.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/spectroscopy/line_mixing.yaml]
+subjects:
+- id: planetlib.spectroscopy.line_mixing.definition
+  implementation: *catalog
+  selected_files: {catalog/spectroscopy/line_mixing.yaml: null}
+contexts:
+- id: planetlib.spectroscopy.line_mixing.extraction
+  scope: A single LTE layer with supplied strengths, energies, broadening and transfer parameters.
+evidence:
+- id: planetlib.spectroscopy.line_mixing.source
+  kind: implementation
+  summary: Lower-state MEG transfer in a symmetric basis and the Doppler average of the change in line response.
+  scope: Extract the algebra for a single perturber. The choice of lines, rate coefficients and velocity quadrature belongs to the adopter.
+  sources:
+  - https://github.com/HajimeKawahara/exojax/blob/21c8734321cbafeb15e5cdff1ef2a38d07050f37/src/exojax/opacity/line_mixing.py
+  - https://github.com/HajimeKawahara/exojax/blob/21c8734321cbafeb15e5cdff1ef2a38d07050f37/mceg/contracts/line_mixing.yaml#L118-L185
+  provenance:
+    role: implementation
+    location: meg_coupling and delta_xsvector, with the original relaxation and correction equations.
+    inspection: inspected
+    note: This extraction carries no empirical calibration or provider assessment.
+assumptions:
+- statement: Use the same isolated profiles for the selected group in the baseline and in the subtraction. Every transition samples the same molecular velocity.
+  evidence: &source [planetlib.spectroscopy.line_mixing.source]
+limitations:
+- statement: Detailed balance alone does not imply positive damping or the relaxation sum rules of a complete band.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: A molecular band, perturber mixture and range of validity require a separate review.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.spectroscopy.line_mixing.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: The population transform is symmetric and the signed correction vanishes for independent lines.
+  scope: Distinct lower-state energies and positive definite damping.
+  mathematical_models: &models [{id: planetlib.spectroscopy.line_mixing.model, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The component relations preserve the sign, index and width conventions of the cited solver.
+  scope: The continuous response before numerical integration.
+  mathematical_models: *models
+- id: planetlib.spectroscopy.line_mixing.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The model predicts absorption to a specified accuracy in a selected band.
+  scope: Each target needs independent data and a stated error criterion.
+  mathematical_models: *models
+equations:
+- id: planetlib.spectroscopy.line_mixing.population
+  revision: '1'
+  description: LTE weight of a lower level.
+  scope: The common partition function cancels in all ratios.
+  sympy:
+    expression: >-
+      Equality(Function('rho')(Symbol('j')), Mul(Function('g')(Symbol('j')), exp(Mul(Integer(-1),
+      Pow(Symbol('T'), Integer(-1)), Symbol('c2'), Function('E')(Symbol('j'))))))
+  symbols:
+    j: &j {latex: 'j', description: 'Column index', unit: '1'}
+    T: &T {latex: 'T', description: 'Layer temperature', unit: 'K'}
+    E: &E {latex: 'E', description: 'Lower-state energy relative to the adopted band origin', unit: 'cm^-1'}
+    g: &g {latex: 'g', description: 'Lower-state statistical weight', unit: '1'}
+    c2: &c2 {latex: 'c_2', description: 'Second radiation constant hc/k_B', unit: 'cm K'}
+    rho: &rho {latex: '\rho', description: 'Unnormalized LTE population', unit: '1'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.downward
+  revision: '1'
+  description: Modified exponential gap rate.
+  scope: Use E(j) > E(i). The higher energy sets the shape even across a branch turnover.
+  sympy:
+    expression: >-
+      Equality(Function('K')(Symbol('i'), Symbol('j')), Mul(Symbol('P'), Symbol('a1'), Pow(Add(Integer(1),
+      Mul(Pow(Symbol('T'), Integer(-1)), Symbol('a4'), Symbol('c2'), Function('E')(Symbol('j')))),
+      Integer(-2)), Pow(Add(Integer(1), Mul(Pow(Symbol('T'), Integer(-1)), Pow(Symbol('a2'), Integer(-1)),
+      Symbol('a4'), Symbol('c2'), Function('E')(Symbol('j')))), Integer(2)), exp(Mul(Integer(-1),
+      Pow(Symbol('T'), Integer(-1)), Symbol('a3'), Symbol('c2'), Add(Mul(Integer(-1),
+      Function('E')(Symbol('i'))), Function('E')(Symbol('j')))))))
+  symbols:
+    i: &i {latex: 'i', description: 'Row index', unit: '1'}
+    j: *j
+    T: *T
+    E: *E
+    c2: *c2
+    P: &P {latex: 'P', description: 'Partial pressure of one collision partner', unit: 'bar'}
+    a1: &a1 {latex: 'a_1', description: 'Transfer scale at the layer temperature', unit: 'cm^-1 bar^-1'}
+    a2: &a2 {latex: 'a_2', description: 'MEG shape denominator', unit: '1'}
+    a3: &a3 {latex: 'a_3', description: 'MEG gap coefficient', unit: '1'}
+    a4: &a4 {latex: 'a_4', description: 'MEG energy coefficient', unit: '1'}
+    K: &K {latex: 'K', description: 'Transfer magnitude from column to row', unit: 'cm^-1'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.balance
+  revision: '1'
+  description: Reverse transfer by detailed balance.
+  scope: For the same ordered pair use the LTE weights of the lower states.
+  sympy:
+    expression: >-
+      Equality(Mul(Function('K')(Symbol('j'), Symbol('i')), Function('rho')(Symbol('i'))),
+      Mul(Function('K')(Symbol('i'), Symbol('j')), Function('rho')(Symbol('j'))))
+  symbols:
+    i: *i
+    j: *j
+    rho: *rho
+    K: *K
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.coupling
+  revision: '1'
+  description: Symmetric off-diagonal entry.
+  scope: For distinct indices. Set the diagonal to zero. Sum partner contributions once before solving.
+  sympy:
+    expression: >-
+      Equality(Function('C')(Symbol('i'), Symbol('j')), Mul(Integer(-1),
+      Pow(Mul(Pow(Function('rho')(Symbol('i')), Integer(-1)), Function('rho')(Symbol('j'))), Rational(1,
+      2)), Function('K')(Symbol('i'), Symbol('j'))))
+  symbols:
+    i: *i
+    j: *j
+    rho: *rho
+    K: *K
+    C: &C {latex: 'C', description: 'Population-weighted coupling', unit: 'cm^-1'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.diagonal
+  revision: '1'
+  description: Independent denominator.
+  scope: At fixed evaluation wavenumber use one velocity for all lines.
+  sympy:
+    expression: >-
+      Equality(Function('d')(Symbol('j'), Symbol('u')), Add(Mul(I, Add(Mul(Integer(-1), Symbol('nu')),
+      Mul(Symbol('u'), Function('sigmaD')(Symbol('j'))), Function('center')(Symbol('j')))),
+      Function('gamma')(Symbol('j'))))
+  symbols:
+    j: *j
+    nu: &nu {latex: '\nu', description: 'Evaluation wavenumber', unit: 'cm^-1'}
+    center: &center {latex: '\nu_0', description: 'Line center', unit: 'cm^-1'}
+    gamma: &gamma {latex: '\gamma', description: 'Lorentz half width at half maximum', unit: 'cm^-1'}
+    sigmaD: &sigmaD {latex: '\sigma_D', description: 'Doppler standard deviation', unit: 'cm^-1'}
+    u: &u {latex: 'u', description: 'Common standardized molecular velocity', unit: '1'}
+    d: &d {latex: 'd', description: 'Independent response denominator', unit: 'cm^-1'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.response
+  revision: '1'
+  description: Complex linear solve.
+  scope: Require positive definite damping from the Lorentz widths and the coupling matrix.
+  sympy:
+    expression: >-
+      Equality(Add(Mul(Function('d')(Symbol('i'), Symbol('u')), Function('y')(Symbol('i'), Symbol('u'))),
+      Sum(Mul(Function('C')(Symbol('i'), Symbol('j')), Function('y')(Symbol('j'), Symbol('u'))),
+      Tuple(Symbol('j'), Integer(1), Symbol('N')))), Function('a')(Symbol('i')))
+  symbols:
+    i: *i
+    j: *j
+    N: &N {latex: 'N', description: 'Number of selected transitions', unit: '1'}
+    C: *C
+    a: &a {latex: 'a', description: 'Signed square root of the LTE line strength in the coupling basis', unit: '(cm molecule^-1)^0.5'}
+    u: *u
+    d: *d
+    y: &y {latex: 'y', description: 'Coupled response amplitude', unit: 'cm (cm molecule^-1)^0.5'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.change
+  revision: '1'
+  description: Coupled minus independent response.
+  scope: Use a bilinear product without conjugation. R and B are real for real velocity.
+  sympy:
+    expression: >-
+      Equality(Add(Mul(I, Function('B')(Symbol('u'))), Function('R')(Symbol('u'))), Mul(Integer(-1),
+      Sum(Mul(Function('C')(Symbol('i'), Symbol('j')), Function('a')(Symbol('i')),
+      Pow(Function('d')(Symbol('i'), Symbol('u')), Integer(-1)), Function('y')(Symbol('j'), Symbol('u'))),
+      Tuple(Symbol('j'), Integer(1), Symbol('N')), Tuple(Symbol('i'), Integer(1), Symbol('N')))))
+  symbols:
+    i: *i
+    j: *j
+    N: *N
+    C: *C
+    a: *a
+    u: *u
+    d: *d
+    y: *y
+    R: &R {latex: 'R', description: 'Real part of the response difference before division by pi', unit: 'cm^2 molecule^-1'}
+    B: &B {latex: 'B', description: 'Imaginary part of the response difference before division by pi', unit: 'cm^2 molecule^-1'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.average
+  revision: '1'
+  description: Doppler average of the absorption change.
+  scope: Pair opposite velocities of the same standard normal variable for both profiles.
+  sympy:
+    expression: >-
+      Equality(Symbol('delta'), Integral(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi,
+      Rational(-3, 2)), Add(Function('R')(Mul(Integer(-1), Symbol('u'))), Function('R')(Symbol('u'))),
+      exp(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('u'), Integer(2))))), Tuple(Symbol('u'), Integer(0),
+      oo)))
+  symbols:
+    u: *u
+    R: *R
+    delta: &delta {latex: '\Delta\sigma', description: 'Doppler-averaged cross section change', unit: 'cm^2 molecule^-1'}
+  evidence: *source
+- id: planetlib.spectroscopy.line_mixing.total
+  revision: '1'
+  description: Addition to the full baseline.
+  scope: Include the selected independent group once in the baseline with matching strengths and widths.
+  sympy:
+    expression: >-
+      Equality(Symbol('total'), Add(Symbol('base'), Symbol('delta')))
+  symbols:
+    delta: *delta
+    base: &base {latex: '\sigma_0', description: 'Full independent cross section', unit: 'cm^2 molecule^-1'}
+    total: &total {latex: '\sigma', description: 'Corrected cross section', unit: 'cm^2 molecule^-1'}
+  evidence: *source
+quantities:
+- id: planetlib.spectroscopy.line_mixing.quantity.i
+  revision: '1'
+  <<: *i
+  domain: 1 through N
+- id: planetlib.spectroscopy.line_mixing.quantity.j
+  revision: '1'
+  <<: *j
+  domain: 1 through N
+- id: planetlib.spectroscopy.line_mixing.quantity.N
+  revision: '1'
+  <<: *N
+  domain: Positive integer
+- id: planetlib.spectroscopy.line_mixing.quantity.T
+  revision: '1'
+  <<: *T
+  domain: Positive
+- id: planetlib.spectroscopy.line_mixing.quantity.E
+  revision: '1'
+  <<: *E
+  domain: Nonnegative and distinct
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.g
+  revision: '1'
+  <<: *g
+  domain: Positive
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.c2
+  revision: '1'
+  <<: *c2
+  domain: Positive
+- id: planetlib.spectroscopy.line_mixing.quantity.P
+  revision: '1'
+  <<: *P
+  domain: Nonnegative
+- id: planetlib.spectroscopy.line_mixing.quantity.a1
+  revision: '1'
+  <<: *a1
+  domain: Nonnegative
+- id: planetlib.spectroscopy.line_mixing.quantity.a2
+  revision: '1'
+  <<: *a2
+  domain: Positive
+- id: planetlib.spectroscopy.line_mixing.quantity.a3
+  revision: '1'
+  <<: *a3
+  domain: Nonnegative
+- id: planetlib.spectroscopy.line_mixing.quantity.a4
+  revision: '1'
+  <<: *a4
+  domain: Nonnegative
+- id: planetlib.spectroscopy.line_mixing.quantity.rho
+  revision: '1'
+  <<: *rho
+  domain: Positive
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.K
+  revision: '1'
+  <<: *K
+  domain: Nonnegative off diagonal
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.i, revision: '1'}, {id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.C
+  revision: '1'
+  <<: *C
+  domain: Real symmetric with zero diagonal
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.i, revision: '1'}, {id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.nu
+  revision: '1'
+  <<: *nu
+  domain: Positive
+- id: planetlib.spectroscopy.line_mixing.quantity.center
+  revision: '1'
+  <<: *center
+  domain: Positive
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.gamma
+  revision: '1'
+  <<: *gamma
+  domain: Positive
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.sigmaD
+  revision: '1'
+  <<: *sigmaD
+  domain: Positive
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.a
+  revision: '1'
+  <<: *a
+  domain: Real
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.u
+  revision: '1'
+  <<: *u
+  domain: Real
+- id: planetlib.spectroscopy.line_mixing.quantity.d
+  revision: '1'
+  <<: *d
+  domain: Complex
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}, {id: planetlib.spectroscopy.line_mixing.quantity.u, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.y
+  revision: '1'
+  <<: *y
+  domain: Complex
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}, {id: planetlib.spectroscopy.line_mixing.quantity.u, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.R
+  revision: '1'
+  <<: *R
+  domain: Real
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.u, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.B
+  revision: '1'
+  <<: *B
+  domain: Real
+  coordinates: [{id: planetlib.spectroscopy.line_mixing.quantity.u, revision: '1'}]
+- id: planetlib.spectroscopy.line_mixing.quantity.delta
+  revision: '1'
+  <<: *delta
+  domain: Real
+- id: planetlib.spectroscopy.line_mixing.quantity.base
+  revision: '1'
+  <<: *base
+  domain: Nonnegative
+- id: planetlib.spectroscopy.line_mixing.quantity.total
+  revision: '1'
+  <<: *total
+  domain: Nonnegative for a consistent baseline
+mathematical_models:
+- id: planetlib.spectroscopy.line_mixing.model
+  revision: '1'
+  description: A finite group changes a full independent cross section through collision-induced transfer.
+  scope: At a fixed wavenumber in one LTE layer. Use one isotopologue, one velocity and positive definite damping. A zero collision matrix gives zero correction by continuity.
+  quantities:
+    i: {role: coordinate, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.i, revision: '1'}}
+    j: {role: coordinate, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.j, revision: '1'}}
+    N: {role: parameter, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.N, revision: '1'}}
+    T: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.T, revision: '1'}}
+    E: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.E, revision: '1'}}
+    g: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.g, revision: '1'}}
+    c2: {role: parameter, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.c2, revision: '1'}}
+    P: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.P, revision: '1'}}
+    a1: {role: parameter, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.a1, revision: '1'}}
+    a2: {role: parameter, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.a2, revision: '1'}}
+    a3: {role: parameter, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.a3, revision: '1'}}
+    a4: {role: parameter, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.a4, revision: '1'}}
+    rho: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.rho, revision: '1'}}
+    K: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.K, revision: '1'}}
+    C: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.C, revision: '1'}}
+    nu: {role: coordinate, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.nu, revision: '1'}}
+    center: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.center, revision: '1'}}
+    gamma: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.gamma, revision: '1'}}
+    sigmaD: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.sigmaD, revision: '1'}}
+    a: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.a, revision: '1'}}
+    u: {role: coordinate, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.u, revision: '1'}}
+    d: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.d, revision: '1'}}
+    y: {role: unknown, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.y, revision: '1'}}
+    R: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.R, revision: '1'}}
+    B: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.B, revision: '1'}}
+    delta: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.delta, revision: '1'}}
+    base: {role: input, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.base, revision: '1'}}
+    total: {role: derived, quantity: {id: planetlib.spectroscopy.line_mixing.quantity.total, revision: '1'}}
+  relations:
+  - id: population
+    role: LTE weight of a lower level
+    equation: {id: planetlib.spectroscopy.line_mixing.population, revision: '1'}
+    quantities: {j: j, T: T, E: E, g: g, c2: c2, rho: rho}
+  - id: downward
+    role: Modified exponential gap rate
+    equation: {id: planetlib.spectroscopy.line_mixing.downward, revision: '1'}
+    quantities: {i: i, j: j, T: T, E: E, c2: c2, P: P, a1: a1, a2: a2, a3: a3, a4: a4, K: K}
+  - id: balance
+    role: Reverse transfer by detailed balance
+    equation: {id: planetlib.spectroscopy.line_mixing.balance, revision: '1'}
+    quantities: {i: i, j: j, rho: rho, K: K}
+  - id: coupling
+    role: Symmetric off-diagonal entry
+    equation: {id: planetlib.spectroscopy.line_mixing.coupling, revision: '1'}
+    quantities: {i: i, j: j, rho: rho, K: K, C: C}
+  - id: diagonal
+    role: Independent denominator
+    equation: {id: planetlib.spectroscopy.line_mixing.diagonal, revision: '1'}
+    quantities: {j: j, nu: nu, center: center, gamma: gamma, sigmaD: sigmaD, u: u, d: d}
+  - id: response
+    role: Complex linear solve
+    equation: {id: planetlib.spectroscopy.line_mixing.response, revision: '1'}
+    quantities: {i: i, j: j, N: N, C: C, a: a, u: u, d: d, y: y}
+  - id: change
+    role: Coupled minus independent response
+    equation: {id: planetlib.spectroscopy.line_mixing.change, revision: '1'}
+    quantities: {i: i, j: j, N: N, C: C, a: a, u: u, d: d, y: y, R: R, B: B}
+  - id: average
+    role: Doppler average of the absorption change
+    equation: {id: planetlib.spectroscopy.line_mixing.average, revision: '1'}
+    quantities: {u: u, R: R, delta: delta}
+  - id: total
+    role: Addition to the full baseline
+    equation: {id: planetlib.spectroscopy.line_mixing.total, revision: '1'}
+    quantities: {delta: delta, base: base, total: total}
+assessments:
+- id: planetlib.spectroscopy.line_mixing.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.spectroscopy.line_mixing.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.spectroscopy.line_mixing.definition
+  context: planetlib.spectroscopy.line_mixing.extraction
+  method: &review {id: initial, revision: '1', description: Identify open questions during extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [The catalog records this question for independent review.]
+- id: planetlib.spectroscopy.line_mixing.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.spectroscopy.line_mixing.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.spectroscopy.line_mixing.definition
+  context: planetlib.spectroscopy.line_mixing.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [The catalog records this question for independent review.]
+- id: planetlib.spectroscopy.line_mixing.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.spectroscopy.line_mixing.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.spectroscopy.line_mixing.definition
+  context: planetlib.spectroscopy.line_mixing.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [The catalog records this question for independent review.]
+follow_ups:
+- id: planetlib.spectroscopy.line_mixing.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.spectroscopy.line_mixing.mathematical_consistency.initial
+  action: Review detailed balance and the resolvent identity including the zero limit.
+  completion: Record a separate review with its own evidence.
+- id: planetlib.spectroscopy.line_mixing.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.spectroscopy.line_mixing.source_correspondence.initial
+  action: Check the source index order, signs, normalization and integration contour.
+  completion: Record a separate review with its own evidence.
+- id: planetlib.spectroscopy.line_mixing.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.spectroscopy.line_mixing.physical_applicability.initial
+  action: Choose a target and compare calibrated rates with independent observations.
+  completion: Record a separate review with its own evidence.
