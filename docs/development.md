@@ -3,13 +3,13 @@
 ## Inspect and check
 
 Run these commands from the repository root with Python 3.10 or later.
-The [development requirements](../requirements-dev.txt) pin the inspected
-MCEG 0.2.3 commit and enable its SymPy backend. After installation, the
-catalog checks and example builds work offline.
+The [package](../pyproject.toml) and [development requirements](../requirements-dev.txt)
+both pin MCEG 0.6.0 with the SymPy backend. CI installs them together to
+catch incompatible pins. Catalog checks and example builds work offline.
 
 ```bash
 python -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pip install . -r requirements-dev.txt
 .venv/bin/python tools/planetlib.py check
 .venv/bin/python tools/check_history.py --base origin/main
 .venv/bin/python -m pytest -q
@@ -65,14 +65,14 @@ needs a separate correspondence review. Both examples retain `unknown` assessmen
 The [two-reservoir example](../examples/two_reservoirs/README.md) uses one model
 twice with distinct amounts and shared standard potentials. Pass `--composition`
 and `--build-map` together to invoke MCEG's native
-[Composition and build_model](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/mathematical_models.md#build-from-pinned-model-uses).
+[Composition and build_model](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/mathematical_models.md#build-from-pinned-model-uses).
 MCEG produces a standalone contract and a separate map of component origins.
 
 ## Edit a definition
 
 Each current equation has one maintained source in its catalog record's
 `Equation.sympy` field. MCEG derives the displayed LaTeX. For temporary
-[interactive editing](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/symbolic.md),
+[interactive editing](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/symbolic.md),
 use `mceg.symbolic.to_sympy(equation.sympy)` to recover the expression and
 `mceg.symbolic.from_sympy(expression).model_dump(mode="json")` to serialize
 an edit. Keep the result in the catalog. Tests read the same record.

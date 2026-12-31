@@ -6,12 +6,12 @@ scientific content; MCEG supplies its record types, decoding and native checks.
 Before changing record structure or tooling, read the relevant specification at
 the MCEG revision pinned in `requirements-dev.txt`. The current references are:
 
-- [Symbolic source and optional editing workflows](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/symbolic.md)
-- [Quantities and mathematical models](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/mathematical_models.md)
-- [Native model composition and build maps](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/mathematical_models.md#build-from-pinned-model-uses)
-- [Definitions, bindings and review pins](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/equations.md)
-- [Analysis explanations and quantity links](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/analysis_records.md)
-- [Claims, evidence and assessment history](https://github.com/HajimeKawahara/mceg/blob/11c80c1c37a1b58cd3bba16d52a5a76a93556f78/docs/en/assessment_lifecycle.md)
+- [Symbolic source and optional editing workflows](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/symbolic.md)
+- [Quantities and mathematical models](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/mathematical_models.md)
+- [Native model composition and build maps](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/mathematical_models.md#build-from-pinned-model-uses)
+- [Definitions, bindings and review pins](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/equations.md)
+- [Analysis explanations and quantity links](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/analysis_records.md)
+- [Claims, evidence and assessment history](https://github.com/HajimeKawahara/mceg/blob/d0d3c6dd02fb92c8439c84a53113bf6b954fb95a/docs/en/assessment_lifecycle.md)
 
 Distinguish MCEG requirements, optional examples and Planetlib policies in the
 PR description. Name the native APIs used and explain why any added local
