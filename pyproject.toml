@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "planetlib-mceg"
+version = "0.0.1"
+description = "Planetary science equations and partial models in MCEG format"
+readme = "README.md"
+authors = [{name = "Hajime Kawahara"}]
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["mceg[symbolic]==0.2.3"]
+
+[project.urls]
+Homepage = "https://github.com/HajimeKawahara/planetlib"
+Documentation = "https://github.com/HajimeKawahara/planetlib/blob/main/docs/catalog.md"
+Issues = "https://github.com/HajimeKawahara/planetlib/issues"
+
+[tool.setuptools]
+packages = ["planetlib.catalog"]
+package-dir = {"planetlib.catalog" = "catalog"}
+include-package-data = false
+
+[tool.setuptools.package-data]
+"planetlib.catalog" = ["**/*.yaml", "**/*.yml", "**/*.json"]

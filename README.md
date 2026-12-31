@@ -11,10 +11,10 @@ and thermodynamics.
 
 ## Inspect an equation
 
-Install Planetlib on Python 3.10 or later.
+Install Planetlib and its MCEG reader on Python 3.10 or later.
 
 ```bash
-python -m pip install planetlib
+python -m pip install planetlib-mceg
 ```
 
 For an isothermal Parker wind, find the radius where the flow reaches the
