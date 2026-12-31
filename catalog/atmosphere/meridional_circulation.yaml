@@ -1,0 +1,352 @@
+schema_version: '0.6'
+model:
+  id: planetlib.atmosphere.meridional_circulation.catalog
+  name: Mass-conserving circulation in a stratified spherical shell
+  description: >-
+    Construct a steady axisymmetric velocity field from a radial density, a trial polar speed amplitude
+    and an angular shape.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/atmosphere/meridional_circulation.yaml]
+subjects:
+- id: planetlib.atmosphere.meridional_circulation.definition
+  implementation: *catalog
+  selected_files: {catalog/atmosphere/meridional_circulation.yaml: null}
+contexts:
+- id: planetlib.atmosphere.meridional_circulation.extraction
+  scope: Definitions and conventions at extraction.
+evidence:
+- id: planetlib.atmosphere.meridional_circulation.source
+  kind: implementation
+  summary: >-
+    The continuous overturning implementation subtracts a density-weighted offset and integrates the
+    radial flux from the outer boundary.
+  scope: Source of conventions for the partial model.
+  sources:
+  - &location https://github.com/HajimeKawahara/exodepot/blob/41eee447c288305fb455c2423cb177a9b5b8ef75/methods/continuous_overturning/continuous.py
+  provenance:
+    role: implementation
+    location: *location
+    inspection: partial
+    note: The source motivates the definitions. No provider run or empirical result is adopted.
+assumptions:
+- statement: >-
+    Take a positive continuous radial density between two positive radii, with a continuous speed
+    amplitude. The angular shape and its first derivative are bounded. Radius increases outward and
+    colatitude increases from the symmetry axis.
+  evidence: &source [planetlib.atmosphere.meridional_circulation.source]
+limitations:
+- statement: >-
+    Only mass continuity and sealed radial boundaries are imposed. Interpolation, pressure support,
+    external forces, energy balance, stability and azimuthal motion remain external.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The intended application needs its own scope, observations and error budget.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.atmosphere.meridional_circulation.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The offset seals the inner boundary, the outer boundary is sealed by construction and the mass flux
+    has zero divergence in the interior.
+  scope: Conditional on the stated domain and assumptions.
+  mathematical_models: &models [{id: planetlib.atmosphere.meridional_circulation.model, revision: '1'}]
+- id: planetlib.atmosphere.meridional_circulation.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The selected relations reproduce the cited conventions.
+  scope: Correspondence to the selected operations only.
+  mathematical_models: *models
+- id: planetlib.atmosphere.meridional_circulation.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: >-
+    The model attains the accuracy required for a particular atmosphere.
+  scope: The target and error budget remain open.
+  mathematical_models: *models
+equations:
+- id: planetlib.atmosphere.meridional_circulation.offset
+  revision: '1'
+  description: Find the zero net radial transport offset.
+  scope: >-
+    Both integrals span the same radial domain. The positive denominator excludes a vacuum shell.
+  sympy:
+    expression: >-
+      Equality(Symbol('shift'), Mul(Pow(Integral(Mul(Symbol('t'), Function('rho')(Symbol('t'))),
+      Tuple(Symbol('t'), Symbol('ri'), Symbol('ro'))), Integer(-1)), Integral(Mul(Symbol('t'),
+      Function('rho')(Symbol('t')), Function('u')(Symbol('t'))), Tuple(Symbol('t'), Symbol('ri'),
+      Symbol('ro')))))
+  symbols:
+    rho: &s_rho {latex: '\rho', description: 'Spherically stratified density.', unit: 'g cm^-3'}
+    ri: &s_ri {latex: 'r_i', description: 'Inner radius.', unit: 'cm'}
+    ro: &s_ro {latex: 'r_o', description: 'Outer radius.', unit: 'cm'}
+    shift: &s_shift {latex: 'u_0', description: 'Constant shift of the trial amplitude.', unit: 'cm s^-1'}
+    t: &s_t {latex: 't', description: 'Dummy radial integration coordinate.', unit: 'cm'}
+    u: &s_u {latex: 'u', description: 'Trial signed polar velocity amplitude.', unit: 'cm s^-1'}
+  evidence: *source
+- id: planetlib.atmosphere.meridional_circulation.centering
+  revision: '1'
+  description: Center the trial speed.
+  scope: >-
+    The same scalar is removed at every radius.
+  sympy:
+    expression: >-
+      Equality(Function('U')(Symbol('r')), Add(Mul(Integer(-1), Symbol('shift')),
+      Function('u')(Symbol('r'))))
+  symbols:
+    U: &s_U {latex: 'U', description: 'Centered polar velocity amplitude.', unit: 'cm s^-1'}
+    r: &s_r {latex: 'r', description: 'Radial distance.', unit: 'cm'}
+    shift: *s_shift
+    u: *s_u
+  evidence: *source
+- id: planetlib.atmosphere.meridional_circulation.flux
+  revision: '1'
+  description: Integrate the radial flux amplitude.
+  scope: >-
+    The integration constant sets zero radial velocity at the top.
+  sympy:
+    expression: >-
+      Equality(Function('F')(Symbol('r')), Integral(Mul(Integer(2), Symbol('t'),
+      Function('U')(Symbol('t')), Function('rho')(Symbol('t'))), Tuple(Symbol('t'), Symbol('r'),
+      Symbol('ro'))))
+  symbols:
+    F: &s_F {latex: 'F', description: 'Signed radial mass flux amplitude per solid angle.', unit: 'g s^-1'}
+    U: *s_U
+    r: *s_r
+    rho: *s_rho
+    ro: *s_ro
+    t: *s_t
+  evidence: *source
+- id: planetlib.atmosphere.meridional_circulation.amplitude
+  revision: '1'
+  description: Recover the signed radial speed scale.
+  scope: >-
+    Radius and density are strictly positive.
+  sympy:
+    expression: >-
+      Equality(Function('A')(Symbol('r')), Mul(Pow(Symbol('r'), Integer(-2)),
+      Function('F')(Symbol('r')), Pow(Function('rho')(Symbol('r')), Integer(-1))))
+  symbols:
+    A: &s_A {latex: 'A', description: 'Radial velocity amplitude.', unit: 'cm s^-1'}
+    F: *s_F
+    r: *s_r
+    rho: *s_rho
+  evidence: *source
+- id: planetlib.atmosphere.meridional_circulation.radial
+  revision: '1'
+  description: Project onto the outward radial basis.
+  scope: >-
+    Differentiate the angular weight with respect to the cosine of colatitude.
+  sympy:
+    expression: >-
+      Equality(Function('vr')(Symbol('r'), Symbol('mu')), Mul(Add(Mul(Symbol('mu'),
+      Function('h')(Symbol('mu'))), Mul(Integer(-1), Rational(1, 2), Add(Integer(1), Mul(Integer(-1),
+      Pow(Symbol('mu'), Integer(2)))), Derivative(Function('h')(Symbol('mu')), Tuple(Symbol('mu'),
+      Integer(1))))), Function('A')(Symbol('r'))))
+  symbols:
+    A: *s_A
+    h: &s_h {latex: 'h', description: 'Angular shape of the polar flow.', unit: '1'}
+    mu: &s_mu {latex: '\mu', description: 'Cosine of colatitude.', unit: '1'}
+    r: *s_r
+    vr: &s_vr {latex: 'v_r', description: 'Outward velocity component.', unit: 'cm s^-1'}
+  evidence: *source
+- id: planetlib.atmosphere.meridional_circulation.polar
+  revision: '1'
+  description: Project onto the polar basis.
+  scope: >-
+    The sine of colatitude is nonnegative and the polar speed vanishes at either pole.
+  sympy:
+    expression: >-
+      Equality(Function('vt')(Symbol('r'), Symbol('mu')), Mul(Pow(Add(Integer(1), Mul(Integer(-1),
+      Pow(Symbol('mu'), Integer(2)))), Rational(1, 2)), Function('U')(Symbol('r')),
+      Function('h')(Symbol('mu'))))
+  symbols:
+    U: *s_U
+    h: *s_h
+    mu: *s_mu
+    r: *s_r
+    vt: &s_vt {latex: 'v_\theta', description: 'Velocity along increasing colatitude.', unit: 'cm s^-1'}
+  evidence: *source
+quantities:
+- id: planetlib.atmosphere.meridional_circulation.quantity.r
+  revision: '1'
+  <<: *s_r
+  domain: 'Between inner and outer radii'
+- id: planetlib.atmosphere.meridional_circulation.quantity.t
+  revision: '1'
+  <<: *s_t
+  domain: 'Between inner and outer radii'
+- id: planetlib.atmosphere.meridional_circulation.quantity.ri
+  revision: '1'
+  <<: *s_ri
+  domain: 'Positive real'
+- id: planetlib.atmosphere.meridional_circulation.quantity.ro
+  revision: '1'
+  <<: *s_ro
+  domain: 'Greater than the inner radius'
+- id: planetlib.atmosphere.meridional_circulation.quantity.mu
+  revision: '1'
+  <<: *s_mu
+  domain: 'From -1 to 1'
+- id: planetlib.atmosphere.meridional_circulation.quantity.rho
+  revision: '1'
+  <<: *s_rho
+  domain: 'Positive real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.u
+  revision: '1'
+  <<: *s_u
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.h
+  revision: '1'
+  <<: *s_h
+  domain: 'Continuously differentiable'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.mu, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.shift
+  revision: '1'
+  <<: *s_shift
+  domain: 'Real'
+- id: planetlib.atmosphere.meridional_circulation.quantity.U
+  revision: '1'
+  <<: *s_U
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.F
+  revision: '1'
+  <<: *s_F
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.A
+  revision: '1'
+  <<: *s_A
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.vr
+  revision: '1'
+  <<: *s_vr
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.mu, revision: '1'}
+- id: planetlib.atmosphere.meridional_circulation.quantity.vt
+  revision: '1'
+  <<: *s_vt
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}
+  - {id: planetlib.atmosphere.meridional_circulation.quantity.mu, revision: '1'}
+mathematical_models:
+- id: planetlib.atmosphere.meridional_circulation.model
+  revision: '1'
+  description: >-
+    Construct a steady axisymmetric velocity field from a radial density, a trial polar speed amplitude
+    and an angular shape.
+  scope: >-
+    Take a positive continuous radial density between two positive radii, with a continuous speed
+    amplitude. The angular shape and its first derivative are bounded. Radius increases outward and
+    colatitude increases from the symmetry axis. Only mass continuity and sealed radial boundaries are
+    imposed. Interpolation, pressure support, external forces, energy balance, stability and azimuthal
+    motion remain external.
+  quantities:
+    r: {role: coordinate, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.r, revision: '1'}}
+    t: {role: coordinate, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.t, revision: '1'}}
+    ri: {role: parameter, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.ri, revision: '1'}}
+    ro: {role: parameter, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.ro, revision: '1'}}
+    mu: {role: coordinate, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.mu, revision: '1'}}
+    rho: {role: input, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.rho, revision: '1'}}
+    u: {role: input, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.u, revision: '1'}}
+    h: {role: input, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.h, revision: '1'}}
+    shift: {role: derived, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.shift, revision: '1'}}
+    U: {role: derived, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.U, revision: '1'}}
+    F: {role: derived, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.F, revision: '1'}}
+    A: {role: derived, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.A, revision: '1'}}
+    vr: {role: derived, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.vr, revision: '1'}}
+    vt: {role: derived, quantity: {id: planetlib.atmosphere.meridional_circulation.quantity.vt, revision: '1'}}
+  relations:
+  - id: offset
+    equation: {id: planetlib.atmosphere.meridional_circulation.offset, revision: '1'}
+    role: Find the zero net radial transport offset.
+    quantities: {rho: rho, ri: ri, ro: ro, shift: shift, t: t, u: u}
+  - id: centering
+    equation: {id: planetlib.atmosphere.meridional_circulation.centering, revision: '1'}
+    role: Center the trial speed.
+    quantities: {U: U, r: r, shift: shift, u: u}
+  - id: flux
+    equation: {id: planetlib.atmosphere.meridional_circulation.flux, revision: '1'}
+    role: Integrate the radial flux amplitude.
+    quantities: {F: F, U: U, r: r, rho: rho, ro: ro, t: t}
+  - id: amplitude
+    equation: {id: planetlib.atmosphere.meridional_circulation.amplitude, revision: '1'}
+    role: Recover the signed radial speed scale.
+    quantities: {A: A, F: F, r: r, rho: rho}
+  - id: radial
+    equation: {id: planetlib.atmosphere.meridional_circulation.radial, revision: '1'}
+    role: Project onto the outward radial basis.
+    quantities: {A: A, h: h, mu: mu, r: r, vr: vr}
+  - id: polar
+    equation: {id: planetlib.atmosphere.meridional_circulation.polar, revision: '1'}
+    role: Project onto the polar basis.
+    quantities: {U: U, h: h, mu: mu, r: r, vt: vt}
+assessments:
+- id: planetlib.atmosphere.meridional_circulation.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.meridional_circulation.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.atmosphere.meridional_circulation.definition
+  context: planetlib.atmosphere.meridional_circulation.extraction
+  method: &review {id: initial, revision: '1', description: Identify an open review at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.meridional_circulation.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.meridional_circulation.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.atmosphere.meridional_circulation.definition
+  context: planetlib.atmosphere.meridional_circulation.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.meridional_circulation.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.meridional_circulation.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.atmosphere.meridional_circulation.definition
+  context: planetlib.atmosphere.meridional_circulation.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.atmosphere.meridional_circulation.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.atmosphere.meridional_circulation.mathematical_consistency.initial
+  action: Review the mathematical identities and limiting cases against independent calculations.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.atmosphere.meridional_circulation.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.atmosphere.meridional_circulation.source_correspondence.initial
+  action: Compare the quantities, units and boundary choices with the source.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.atmosphere.meridional_circulation.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.atmosphere.meridional_circulation.physical_applicability.initial
+  action: Specify a target and compare independent physical evidence.
+  completion: Record a separate assessment and its evidence.

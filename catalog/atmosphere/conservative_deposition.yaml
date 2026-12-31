@@ -1,0 +1,249 @@
+schema_version: '0.6'
+model:
+  id: planetlib.atmosphere.conservative_deposition.catalog
+  name: Conservative deposition on a pressure grid
+  description: >-
+    Allocate integrated heating from finite pressure intervals to atmospheric cells on a common
+    reference area.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/atmosphere/conservative_deposition.yaml]
+subjects:
+- id: planetlib.atmosphere.conservative_deposition.definition
+  implementation: *catalog
+  selected_files: {catalog/atmosphere/conservative_deposition.yaml: null}
+contexts:
+- id: planetlib.atmosphere.conservative_deposition.extraction
+  scope: Definitions and conventions at extraction.
+evidence:
+- id: planetlib.atmosphere.conservative_deposition.source
+  kind: implementation
+  summary: >-
+    The pressure-uniform heating prescription in the joint atmosphere study motivates a grid-independent
+    overlap rule. Fluxes here are already in cgs.
+  scope: Source of conventions for the partial model.
+  sources:
+  - &location https://github.com/HajimeKawahara/exojax-escape/blob/93db4b70d3c503c9a7362a0957506db9f0bea595/doc/kelt9b_unified.md#L69-L74
+  provenance:
+    role: implementation
+    location: *location
+    inspection: partial
+    note: The source motivates the definitions. No provider run or empirical result is adopted.
+assumptions:
+- statement: >-
+    Each source interval has positive width. Deposition is uniform per unit pressure within it. Cells
+    are disjoint up to shared endpoints and may be enumerated in either vertical order.
+  evidence: &source [planetlib.atmosphere.conservative_deposition.source]
+limitations:
+- statement: >-
+    Only the covered part of an interval is deposited. The prescription selects no heating mechanism,
+    depth profile or conversion from area to local volume.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The intended application needs its own scope, observations and error budget.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.atmosphere.conservative_deposition.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    A full cell partition of the source intervals preserves their total flux. Refining a cell leaves its
+    combined contribution unchanged.
+  scope: Conditional on the stated domain and assumptions.
+  mathematical_models: &models [{id: planetlib.atmosphere.conservative_deposition.model, revision: '1'}]
+- id: planetlib.atmosphere.conservative_deposition.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The selected relations reproduce the cited conventions.
+  scope: Correspondence to the selected operations only.
+  mathematical_models: *models
+- id: planetlib.atmosphere.conservative_deposition.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: >-
+    The model attains the accuracy required for a particular atmosphere.
+  scope: The target and error budget remain open.
+  mathematical_models: *models
+equations:
+- id: planetlib.atmosphere.conservative_deposition.overlap
+  revision: '1'
+  description: Intersect the pressure intervals.
+  scope: >-
+    Touching and disjoint intervals have zero common width.
+  sympy:
+    expression: >-
+      Equality(Function('W')(Symbol('i'), Symbol('k')), Max(Integer(0), Add(Mul(Integer(-1),
+      Max(Function('a')(Symbol('k')), Function('lo')(Symbol('i')))), Min(Function('b')(Symbol('k')),
+      Function('hi')(Symbol('i'))))))
+  symbols:
+    W: &s_W {latex: 'W', description: 'Pressure width common to one cell and one source interval.', unit: 'dyn cm^-2'}
+    a: &s_a {latex: 'a', description: 'Smaller source pressure.', unit: 'dyn cm^-2'}
+    b: &s_b {latex: 'b', description: 'Larger source pressure.', unit: 'dyn cm^-2'}
+    hi: &s_hi {latex: 'p_{+}', description: 'Larger cell pressure.', unit: 'dyn cm^-2'}
+    i: &s_i {latex: 'i', description: 'Receiving cell index.', unit: '1'}
+    k: &s_k {latex: 'k', description: 'Source interval index.', unit: '1'}
+    lo: &s_lo {latex: 'p_{-}', description: 'Smaller cell pressure.', unit: 'dyn cm^-2'}
+  evidence: *source
+- id: planetlib.atmosphere.conservative_deposition.allocation
+  revision: '1'
+  description: Add contributions from the prescribed intervals.
+  scope: >-
+    A partial cover loses the uncovered flux without renormalization. Overlapping sources contribute
+    independently.
+  sympy:
+    expression: >-
+      Equality(Function('Q')(Symbol('i')), Sum(Mul(Pow(Add(Mul(Integer(-1), Function('a')(Symbol('k'))),
+      Function('b')(Symbol('k'))), Integer(-1)), Function('F')(Symbol('k')), Function('W')(Symbol('i'),
+      Symbol('k'))), Tuple(Symbol('k'), Integer(1), Symbol('N'))))
+  symbols:
+    F: &s_F {latex: 'F', description: 'Integrated heating flux assigned to the source interval.', unit: 'erg cm^-2 s^-1'}
+    N: &s_N {latex: 'N', description: 'Number of prescribed intervals.', unit: '1'}
+    Q: &s_Q {latex: 'Q', description: 'Heating in the receiving cell per reference area.', unit: 'erg cm^-2 s^-1'}
+    W: *s_W
+    a: *s_a
+    b: *s_b
+    i: *s_i
+    k: *s_k
+  evidence: *source
+quantities:
+- id: planetlib.atmosphere.conservative_deposition.quantity.i
+  revision: '1'
+  <<: *s_i
+  domain: 'Positive integer'
+- id: planetlib.atmosphere.conservative_deposition.quantity.k
+  revision: '1'
+  <<: *s_k
+  domain: 'Integer from 1 through N'
+- id: planetlib.atmosphere.conservative_deposition.quantity.N
+  revision: '1'
+  <<: *s_N
+  domain: 'Positive integer'
+- id: planetlib.atmosphere.conservative_deposition.quantity.lo
+  revision: '1'
+  <<: *s_lo
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.i, revision: '1'}
+- id: planetlib.atmosphere.conservative_deposition.quantity.hi
+  revision: '1'
+  <<: *s_hi
+  domain: 'Greater than the smaller cell pressure'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.i, revision: '1'}
+- id: planetlib.atmosphere.conservative_deposition.quantity.a
+  revision: '1'
+  <<: *s_a
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.k, revision: '1'}
+- id: planetlib.atmosphere.conservative_deposition.quantity.b
+  revision: '1'
+  <<: *s_b
+  domain: 'Greater than the smaller source pressure'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.k, revision: '1'}
+- id: planetlib.atmosphere.conservative_deposition.quantity.F
+  revision: '1'
+  <<: *s_F
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.k, revision: '1'}
+- id: planetlib.atmosphere.conservative_deposition.quantity.W
+  revision: '1'
+  <<: *s_W
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.i, revision: '1'}
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.k, revision: '1'}
+- id: planetlib.atmosphere.conservative_deposition.quantity.Q
+  revision: '1'
+  <<: *s_Q
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.atmosphere.conservative_deposition.quantity.i, revision: '1'}
+mathematical_models:
+- id: planetlib.atmosphere.conservative_deposition.model
+  revision: '1'
+  description: >-
+    Allocate integrated heating from finite pressure intervals to atmospheric cells on a common
+    reference area.
+  scope: >-
+    Each source interval has positive width. Deposition is uniform per unit pressure within it. Cells
+    are disjoint up to shared endpoints and may be enumerated in either vertical order. Only the covered
+    part of an interval is deposited. The prescription selects no heating mechanism, depth profile or
+    conversion from area to local volume.
+  quantities:
+    i: {role: coordinate, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.i, revision: '1'}}
+    k: {role: coordinate, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.k, revision: '1'}}
+    N: {role: parameter, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.N, revision: '1'}}
+    lo: {role: input, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.lo, revision: '1'}}
+    hi: {role: input, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.hi, revision: '1'}}
+    a: {role: input, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.a, revision: '1'}}
+    b: {role: input, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.b, revision: '1'}}
+    F: {role: input, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.F, revision: '1'}}
+    W: {role: derived, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.W, revision: '1'}}
+    Q: {role: derived, quantity: {id: planetlib.atmosphere.conservative_deposition.quantity.Q, revision: '1'}}
+  relations:
+  - id: overlap
+    equation: {id: planetlib.atmosphere.conservative_deposition.overlap, revision: '1'}
+    role: Intersect the pressure intervals.
+    quantities: {W: W, a: a, b: b, hi: hi, i: i, k: k, lo: lo}
+  - id: allocation
+    equation: {id: planetlib.atmosphere.conservative_deposition.allocation, revision: '1'}
+    role: Add contributions from the prescribed intervals.
+    quantities: {F: F, N: N, Q: Q, W: W, a: a, b: b, i: i, k: k}
+assessments:
+- id: planetlib.atmosphere.conservative_deposition.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.conservative_deposition.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.atmosphere.conservative_deposition.definition
+  context: planetlib.atmosphere.conservative_deposition.extraction
+  method: &review {id: initial, revision: '1', description: Identify an open review at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.conservative_deposition.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.conservative_deposition.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.atmosphere.conservative_deposition.definition
+  context: planetlib.atmosphere.conservative_deposition.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.conservative_deposition.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.conservative_deposition.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.atmosphere.conservative_deposition.definition
+  context: planetlib.atmosphere.conservative_deposition.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.atmosphere.conservative_deposition.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.atmosphere.conservative_deposition.mathematical_consistency.initial
+  action: Review the mathematical identities and limiting cases against independent calculations.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.atmosphere.conservative_deposition.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.atmosphere.conservative_deposition.source_correspondence.initial
+  action: Compare the quantities, units and boundary choices with the source.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.atmosphere.conservative_deposition.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.atmosphere.conservative_deposition.physical_applicability.initial
+  action: Specify a target and compare independent physical evidence.
+  completion: Record a separate assessment and its evidence.

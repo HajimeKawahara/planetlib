@@ -1,0 +1,247 @@
+schema_version: '0.6'
+model:
+  id: planetlib.atmosphere.normal_stress.catalog
+  name: Normal momentum mismatch at a stationary interface
+  description: >-
+    Bound the missing normal stress for fixed states sharing a mass flux through a stationary interface.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/atmosphere/normal_stress.yaml]
+subjects:
+- id: planetlib.atmosphere.normal_stress.definition
+  implementation: *catalog
+  selected_files: {catalog/atmosphere/normal_stress.yaml: null}
+contexts:
+- id: planetlib.atmosphere.normal_stress.extraction
+  scope: Definitions and conventions at extraction.
+evidence:
+- id: planetlib.atmosphere.normal_stress.source
+  kind: implementation
+  summary: >-
+    The two-sided stress floor uses the same mass flux per area and allows the sonic endpoint on both
+    sides.
+  scope: Source of conventions for the partial model.
+  sources:
+  - &location https://github.com/HajimeKawahara/exodepot/blob/41eee447c288305fb455c2423cb177a9b5b8ef75/methods/normal_stress/bound.py
+  provenance:
+    role: implementation
+    location: *location
+    inspection: partial
+    note: The source motivates the definitions. No provider run or empirical result is adopted.
+assumptions:
+- statement: >-
+    Sample positive pressures and densities at the same interface. Use inviscid normal momentum, no
+    surface force, and a common positive adiabatic index for the sound speed. Positive flux points from
+    side 1 to side 2.
+  evidence: &source [planetlib.atmosphere.normal_stress.source]
+limitations:
+- statement: >-
+    This necessary condition allows zero flow. It does not test energy, entropy, tangential stress,
+    shocks or global feasibility. An effective stress needs its own sound-speed prescription.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The intended application needs its own scope, observations and error budget.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.atmosphere.normal_stress.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The minimum absolute momentum mismatch over the shared subsonic or sonic interval is the distance of
+    its affine image from zero. Exchanging sides preserves it.
+  scope: Conditional on the stated domain and assumptions.
+  mathematical_models: &models [{id: planetlib.atmosphere.normal_stress.model, revision: '1'}]
+- id: planetlib.atmosphere.normal_stress.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The selected relations reproduce the cited conventions.
+  scope: Correspondence to the selected operations only.
+  mathematical_models: *models
+- id: planetlib.atmosphere.normal_stress.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: >-
+    The model attains the accuracy required for a particular atmosphere.
+  scope: The target and error budget remain open.
+  mathematical_models: *models
+equations:
+- id: planetlib.atmosphere.normal_stress.jump
+  revision: '1'
+  description: Compare normal momentum fluxes.
+  scope: >-
+    The mass flux on each side is density times normal speed. The affine identity also applies without a
+    speed cap.
+  sympy:
+    expression: >-
+      Equality(Function('delta')(Symbol('x')), Add(Symbol('p1'), Mul(Integer(-1), Symbol('p2')),
+      Mul(Symbol('x'), Add(Mul(Integer(-1), Pow(Symbol('rho2'), Integer(-1))), Pow(Symbol('rho1'),
+      Integer(-1))))))
+  symbols:
+    delta: &s_delta {latex: '\Delta', description: 'Normal momentum flux on side 1 minus side 2.', unit: 'dyn cm^-2'}
+    p1: &s_p1 {latex: 'p_1', description: 'Thermal pressure on side 1.', unit: 'dyn cm^-2'}
+    p2: &s_p2 {latex: 'p_2', description: 'Thermal pressure on side 2.', unit: 'dyn cm^-2'}
+    rho1: &s_rho1 {latex: '\rho_1', description: 'Mass density on side 1.', unit: 'g cm^-3'}
+    rho2: &s_rho2 {latex: '\rho_2', description: 'Mass density on side 2.', unit: 'g cm^-3'}
+    x: &s_x {latex: 'x', description: 'Squared common mass flux per area.', unit: 'g^2 cm^-4 s^-2'}
+  evidence: *source
+- id: planetlib.atmosphere.normal_stress.sonic_cap
+  revision: '1'
+  description: Intersect both sonic limits.
+  scope: >-
+    The squared sound speed on each side is the common index times pressure divided by density.
+  sympy:
+    expression: >-
+      Equality(Symbol('cap'), Mul(Symbol('gamma'), Min(Mul(Symbol('p1'), Symbol('rho1')),
+      Mul(Symbol('p2'), Symbol('rho2')))))
+  symbols:
+    cap: &s_cap {latex: 'x_{*}', description: 'Largest squared flux allowed by both sound speeds.', unit: 'g^2 cm^-4 s^-2'}
+    gamma: &s_gamma {latex: '\gamma', description: 'Adiabatic index shared by both sides.', unit: '1'}
+    p1: *s_p1
+    p2: *s_p2
+    rho1: *s_rho1
+    rho2: *s_rho2
+  evidence: *source
+- id: planetlib.atmosphere.normal_stress.floor
+  revision: '1'
+  description: Measure the distance to the interval of attainable jumps.
+  scope: >-
+    A crossing or an endpoint at zero gives no obstruction. Otherwise the nearer endpoint sets the
+    stress floor.
+  sympy:
+    expression: >-
+      Equality(Symbol('gap'), Max(Integer(0), Min(Function('delta')(Integer(0)),
+      Function('delta')(Symbol('cap'))), Mul(Integer(-1), Max(Function('delta')(Integer(0)),
+      Function('delta')(Symbol('cap'))))))
+  symbols:
+    cap: *s_cap
+    delta: *s_delta
+    gap: &s_gap {latex: 'G', description: 'Minimum magnitude of the missing normal stress.', unit: 'dyn cm^-2'}
+  evidence: *source
+quantities:
+- id: planetlib.atmosphere.normal_stress.quantity.p1
+  revision: '1'
+  <<: *s_p1
+  domain: 'Positive real'
+- id: planetlib.atmosphere.normal_stress.quantity.p2
+  revision: '1'
+  <<: *s_p2
+  domain: 'Positive real'
+- id: planetlib.atmosphere.normal_stress.quantity.rho1
+  revision: '1'
+  <<: *s_rho1
+  domain: 'Positive real'
+- id: planetlib.atmosphere.normal_stress.quantity.rho2
+  revision: '1'
+  <<: *s_rho2
+  domain: 'Positive real'
+- id: planetlib.atmosphere.normal_stress.quantity.gamma
+  revision: '1'
+  <<: *s_gamma
+  domain: 'Positive real'
+- id: planetlib.atmosphere.normal_stress.quantity.x
+  revision: '1'
+  <<: *s_x
+  domain: 'Nonnegative real'
+- id: planetlib.atmosphere.normal_stress.quantity.cap
+  revision: '1'
+  <<: *s_cap
+  domain: 'Positive real'
+- id: planetlib.atmosphere.normal_stress.quantity.delta
+  revision: '1'
+  <<: *s_delta
+  domain: 'Real'
+  coordinates:
+  - {id: planetlib.atmosphere.normal_stress.quantity.x, revision: '1'}
+- id: planetlib.atmosphere.normal_stress.quantity.gap
+  revision: '1'
+  <<: *s_gap
+  domain: 'Nonnegative real'
+mathematical_models:
+- id: planetlib.atmosphere.normal_stress.model
+  revision: '1'
+  description: >-
+    Bound the missing normal stress for fixed states sharing a mass flux through a stationary interface.
+  scope: >-
+    Sample positive pressures and densities at the same interface. Use inviscid normal momentum, no
+    surface force, and a common positive adiabatic index for the sound speed. Positive flux points from
+    side 1 to side 2. This necessary condition allows zero flow. It does not test energy, entropy,
+    tangential stress, shocks or global feasibility. An effective stress needs its own sound-speed
+    prescription.
+  quantities:
+    p1: {role: input, quantity: {id: planetlib.atmosphere.normal_stress.quantity.p1, revision: '1'}}
+    p2: {role: input, quantity: {id: planetlib.atmosphere.normal_stress.quantity.p2, revision: '1'}}
+    rho1: {role: input, quantity: {id: planetlib.atmosphere.normal_stress.quantity.rho1, revision: '1'}}
+    rho2: {role: input, quantity: {id: planetlib.atmosphere.normal_stress.quantity.rho2, revision: '1'}}
+    gamma: {role: parameter, quantity: {id: planetlib.atmosphere.normal_stress.quantity.gamma, revision: '1'}}
+    x: {role: coordinate, quantity: {id: planetlib.atmosphere.normal_stress.quantity.x, revision: '1'}}
+    cap: {role: derived, quantity: {id: planetlib.atmosphere.normal_stress.quantity.cap, revision: '1'}}
+    delta: {role: derived, quantity: {id: planetlib.atmosphere.normal_stress.quantity.delta, revision: '1'}}
+    gap: {role: derived, quantity: {id: planetlib.atmosphere.normal_stress.quantity.gap, revision: '1'}}
+  relations:
+  - id: jump
+    equation: {id: planetlib.atmosphere.normal_stress.jump, revision: '1'}
+    role: Compare normal momentum fluxes.
+    quantities: {delta: delta, p1: p1, p2: p2, rho1: rho1, rho2: rho2, x: x}
+  - id: sonic_cap
+    equation: {id: planetlib.atmosphere.normal_stress.sonic_cap, revision: '1'}
+    role: Intersect both sonic limits.
+    quantities: {cap: cap, gamma: gamma, p1: p1, p2: p2, rho1: rho1, rho2: rho2}
+  - id: floor
+    equation: {id: planetlib.atmosphere.normal_stress.floor, revision: '1'}
+    role: Measure the distance to the interval of attainable jumps.
+    quantities: {cap: cap, delta: delta, gap: gap}
+assessments:
+- id: planetlib.atmosphere.normal_stress.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.normal_stress.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.atmosphere.normal_stress.definition
+  context: planetlib.atmosphere.normal_stress.extraction
+  method: &review {id: initial, revision: '1', description: Identify an open review at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.normal_stress.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.normal_stress.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.atmosphere.normal_stress.definition
+  context: planetlib.atmosphere.normal_stress.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.atmosphere.normal_stress.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.atmosphere.normal_stress.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.atmosphere.normal_stress.definition
+  context: planetlib.atmosphere.normal_stress.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.atmosphere.normal_stress.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.atmosphere.normal_stress.mathematical_consistency.initial
+  action: Review the mathematical identities and limiting cases against independent calculations.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.atmosphere.normal_stress.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.atmosphere.normal_stress.source_correspondence.initial
+  action: Compare the quantities, units and boundary choices with the source.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.atmosphere.normal_stress.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.atmosphere.normal_stress.physical_applicability.initial
+  action: Specify a target and compare independent physical evidence.
+  completion: Record a separate assessment and its evidence.

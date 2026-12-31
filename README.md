@@ -126,6 +126,37 @@ unequal pressure widths and cancellation of internal fluxes. The numerical
 transfer, molecular detection claims and stability of individual equilibria
 remain separate questions.
 
+## Shell radiation and atmospheric transport
+
+Five partial models extracted from [ExoDepot](https://github.com/HajimeKawahara/exodepot/tree/41eee447c288305fb455c2423cb177a9b5b8ef75/methods)
+and the [escape study](https://github.com/HajimeKawahara/exojax-escape/blob/93db4b70d3c503c9a7362a0957506db9f0bea595/doc/kelt9b_unified.md)
+start at revision `1`. For example, select
+`planetlib.atmosphere.conservative_deposition.model` to reuse the heating rule.
+Each file contains one model. Its equations are maintained in the native
+`sympy` fields.
+
+| Definition | What the adopter supplies | What the definition gives |
+| --- | --- | --- |
+| [Zoned shell geometry](catalog/radiation/zoned_shell_geometry.yaml) | Straight ray, common opaque core, signed cone edges and the grid in each zone | Sphere and cone tests, cell membership and ordered visit lengths |
+| [Shell mean intensity](catalog/radiation/shell_mean_intensity.yaml) | Ordered visits, boundary illumination, prescribed coefficients and area weights | Directed exit and path mean, two-direction volume average and local response at fixed incident intensity |
+| [Conservative deposition](catalog/atmosphere/conservative_deposition.yaml) | Heating flux per pressure interval and receiving cell edges | Integrated heating per cell, conserving the total for a complete partition |
+| [Normal stress](catalog/atmosphere/normal_stress.yaml) | Two fixed states at one interface and a sound-speed convention | Smallest normal momentum mismatch attainable at a common mass flux up to the sonic limit |
+| [Meridional circulation](catalog/atmosphere/meridional_circulation.yaml) | Radial density, trial speed profile and angular weight | An axisymmetric mass-conserving velocity field with sealed radial boundaries |
+
+For emission, keep the far and near visits in order. A summed chord depth
+alone loses the incident field at each visit. The mean-intensity integrals
+also work at zero extinction. In a zoned atmosphere the adopter must supply
+appropriate illumination, direction weights and complete shell coverage.
+Doubling a core ray assumes the omitted interval has the same directional
+mean.
+
+For dynamics, a vanishing stress floor tests a local necessary condition.
+A sealed circulation satisfies mass continuity. A steady solution still
+needs independent force and energy budgets. The [symbolic tests](tests/test_shell_transport.py)
+check these definitions on bounded cases. The catalog keeps mathematical
+review, provider correspondence and empirical applicability separate and
+initially open.
+
 ## Inspect and check
 
 Use Python 3.10 or later. Development tooling pins the inspected MCEG commit

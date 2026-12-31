@@ -1,0 +1,444 @@
+schema_version: '0.6'
+model:
+  id: planetlib.radiation.shell_mean_intensity.catalog
+  name: Internal radiation in a spherical shell
+  description: >-
+    Sweep homogeneous visits in both directions and average the internal specific intensity and local
+    emission response over a sampled shell.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/radiation/shell_mean_intensity.yaml]
+subjects:
+- id: planetlib.radiation.shell_mean_intensity.definition
+  implementation: *catalog
+  selected_files: {catalog/radiation/shell_mean_intensity.yaml: null}
+contexts:
+- id: planetlib.radiation.shell_mean_intensity.extraction
+  scope: Definitions and conventions at extraction.
+evidence:
+- id: planetlib.radiation.shell_mean_intensity.source
+  kind: implementation
+  summary: >-
+    The two directed sweeps use constant emissivity per length, weighted path means and a local
+    derivative at fixed entrance intensity.
+  scope: Source of conventions for the partial model.
+  sources:
+  - &location https://github.com/HajimeKawahara/exodepot/blob/41eee447c288305fb455c2423cb177a9b5b8ef75/methods/spherical_shell_transfer/spherical.py
+  provenance:
+    role: implementation
+    location: *location
+    inspection: partial
+    note: The source motivates the definitions. No provider run or empirical result is adopted.
+assumptions:
+- statement: >-
+    At one ordinary frequency each visit has constant prescribed isotropic coefficients common to this
+    shell. Supply incident intensities in physical travel order. The two opposite directions have equal
+    weight. Each nonnegative projected area includes any symmetry multiplicity, and the sampled volume
+    is positive.
+  evidence: &source [planetlib.radiation.shell_mean_intensity.source]
+limitations:
+- statement: >-
+    The average uses supplied quadrature. A doubled core weight requires reflection symmetry of the
+    omitted interval. No scattering closure, population solution or angular convergence follows. The
+    local derivative omits radiation returning through other visits.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The intended application needs its own scope, observations and error budget.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.radiation.shell_mean_intensity.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The directed formulas integrate the constant-coefficient transfer equation. The transparent limit
+    remains finite, and an isotropic equilibrium field is unchanged by the weighted average.
+  scope: Conditional on the stated domain and assumptions.
+  mathematical_models: &models [{id: planetlib.radiation.shell_mean_intensity.model, revision: '1'}]
+- id: planetlib.radiation.shell_mean_intensity.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: >-
+    The selected relations reproduce the cited conventions.
+  scope: Correspondence to the selected operations only.
+  mathematical_models: *models
+- id: planetlib.radiation.shell_mean_intensity.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: >-
+    The model attains the accuracy required for a particular atmosphere.
+  scope: The target and error budget remain open.
+  mathematical_models: *models
+equations:
+- id: planetlib.radiation.shell_mean_intensity.depth
+  revision: '1'
+  description: Set the path optical depth.
+  scope: >-
+    Use the full distance traversed on this visit.
+  sympy:
+    expression: >-
+      Equality(Function('tau')(Symbol('i')), Mul(Symbol('chi'), Function('L')(Symbol('i'))))
+  symbols:
+    L: &s_L {latex: '\ell', description: 'Length of a visit.', unit: 'cm'}
+    chi: &s_chi {latex: '\chi', description: 'Prescribed extinction per unit path length.', unit: 'cm^-1'}
+    i: &s_i {latex: 'i', description: 'Ordered visit index in the sampled shell.', unit: '1'}
+    tau: &s_tau {latex: '\tau', description: 'Optical depth of one visit.', unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.attenuation
+  revision: '1'
+  description: Average the attenuation along a visit.
+  scope: >-
+    The integral is one at zero optical depth.
+  sympy:
+    expression: >-
+      Equality(Function('beta')(Symbol('i')), Integral(exp(Mul(Integer(-1), Symbol('x'),
+      Function('tau')(Symbol('i')))), Tuple(Symbol('x'), Integer(0), Integer(1))))
+  symbols:
+    beta: &s_beta {latex: '\beta', description: 'Path mean of the attenuation of the incident beam.', unit: '1'}
+    i: *s_i
+    tau: *s_tau
+    x: &s_x {latex: 'x', description: 'Fractional path distance.', unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.emission_weight
+  revision: '1'
+  description: Average the emission contribution along a visit.
+  scope: >-
+    The integral is one half at zero optical depth.
+  sympy:
+    expression: >-
+      Equality(Function('gamma')(Symbol('i')), Integral(Mul(Add(Integer(1), Mul(Integer(-1),
+      Symbol('x'))), exp(Mul(Integer(-1), Symbol('x'), Function('tau')(Symbol('i'))))),
+      Tuple(Symbol('x'), Integer(0), Integer(1))))
+  symbols:
+    gamma: &s_gamma {latex: '\gamma', description: 'Mean emission weight per unit length.', unit: '1'}
+    i: *s_i
+    tau: *s_tau
+    x: *s_x
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.exit
+  revision: '1'
+  description: Propagate a directed beam.
+  scope: >-
+    The next adjacent visit in the same direction receives this outgoing intensity unless a boundary
+    intervenes.
+  sympy:
+    expression: >-
+      Equality(Function('outgoing')(Symbol('i'), Symbol('d')), Add(Mul(Symbol('j'),
+      Function('L')(Symbol('i')), Function('beta')(Symbol('i'))), Mul(Function('incoming')(Symbol('i'),
+      Symbol('d')), exp(Mul(Integer(-1), Function('tau')(Symbol('i')))))))
+  symbols:
+    L: *s_L
+    beta: *s_beta
+    d: &s_d {latex: 'd', description: 'Direction along the ordered ray.', unit: '1'}
+    i: *s_i
+    incoming: &s_incoming {latex: 'I_{in}', description: 'Specific intensity entering a directed visit.', unit: 'erg s^-1 cm^-2 Hz^-1 sr^-1'}
+    j: &s_j {latex: 'j', description: 'Prescribed emissivity per length and steradian.', unit: 'erg s^-1 cm^-3 Hz^-1 sr^-1'}
+    outgoing: &s_outgoing {latex: 'I_{out}', description: 'Specific intensity leaving a directed visit.', unit: 'erg s^-1 cm^-2 Hz^-1 sr^-1'}
+    tau: *s_tau
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.path_mean
+  revision: '1'
+  description: Average the directed intensity inside the visit.
+  scope: >-
+    The path average includes the entrance intensity and the local emission.
+  sympy:
+    expression: >-
+      Equality(Function('mean')(Symbol('i'), Symbol('d')), Add(Mul(Symbol('j'),
+      Function('L')(Symbol('i')), Function('gamma')(Symbol('i'))), Mul(Function('beta')(Symbol('i')),
+      Function('incoming')(Symbol('i'), Symbol('d')))))
+  symbols:
+    L: *s_L
+    beta: *s_beta
+    d: *s_d
+    gamma: *s_gamma
+    i: *s_i
+    incoming: *s_incoming
+    j: *s_j
+    mean: &s_mean {latex: '\bar I', description: 'Path mean within a directed visit.', unit: 'erg s^-1 cm^-2 Hz^-1 sr^-1'}
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.local_response
+  revision: '1'
+  description: Differentiate the visit mean at fixed entrance intensity.
+  scope: >-
+    The extinction is fixed independently of emissivity.
+  sympy:
+    expression: >-
+      Equality(Function('local')(Symbol('i')), Mul(Function('L')(Symbol('i')),
+      Function('gamma')(Symbol('i'))))
+  symbols:
+    L: *s_L
+    gamma: *s_gamma
+    i: *s_i
+    local: &s_local {latex: '\lambda', description: 'Visit response to emissivity at fixed incident intensity and extinction.', unit: 'cm'}
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.volume
+  revision: '1'
+  description: Compute the sampled volume.
+  scope: >-
+    Count each visit once, independent of propagation direction.
+  sympy:
+    expression: >-
+      Equality(Symbol('V'), Sum(Mul(Function('L')(Symbol('i')), Function('W')(Symbol('i'))),
+      Tuple(Symbol('i'), Integer(1), Symbol('N'))))
+  symbols:
+    L: *s_L
+    N: &s_N {latex: 'N', description: 'Number of positive-length visits across all rays.', unit: '1'}
+    V: &s_V {latex: 'V', description: 'Sampled volume of the shell.', unit: 'cm^3'}
+    W: &s_W {latex: 'w', description: 'Projected area with multiplicity for this visit.', unit: 'cm^2'}
+    i: *s_i
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.shell_mean
+  revision: '1'
+  description: Average both directions over the sampled volume.
+  scope: >-
+    An unsampled shell has no defined mean.
+  sympy:
+    expression: >-
+      Equality(Symbol('J'), Mul(Rational(1, 2), Pow(Symbol('V'), Integer(-1)),
+      Sum(Mul(Add(Function('mean')(Symbol('i'), Integer(-1)), Function('mean')(Symbol('i'),
+      Integer(1))), Function('L')(Symbol('i')), Function('W')(Symbol('i'))), Tuple(Symbol('i'),
+      Integer(1), Symbol('N')))))
+  symbols:
+    J: &s_J {latex: 'J', description: 'Sampled internal mean intensity.', unit: 'erg s^-1 cm^-2 Hz^-1 sr^-1'}
+    L: *s_L
+    N: *s_N
+    V: *s_V
+    W: *s_W
+    i: *s_i
+    mean: *s_mean
+  evidence: *source
+- id: planetlib.radiation.shell_mean_intensity.shell_response
+  revision: '1'
+  description: Average local responses.
+  scope: >-
+    The entrance intensities for every visit are held fixed.
+  sympy:
+    expression: >-
+      Equality(Symbol('response'), Mul(Pow(Symbol('V'), Integer(-1)),
+      Sum(Mul(Function('L')(Symbol('i')), Function('W')(Symbol('i')), Function('local')(Symbol('i'))),
+      Tuple(Symbol('i'), Integer(1), Symbol('N')))))
+  symbols:
+    L: *s_L
+    N: *s_N
+    V: *s_V
+    W: *s_W
+    i: *s_i
+    local: *s_local
+    response: &s_response {latex: '\Lambda', description: 'Volume-weighted mean of the local visit responses.', unit: 'cm'}
+  evidence: *source
+quantities:
+- id: planetlib.radiation.shell_mean_intensity.quantity.i
+  revision: '1'
+  <<: *s_i
+  domain: 'Integer from 1 through N'
+- id: planetlib.radiation.shell_mean_intensity.quantity.N
+  revision: '1'
+  <<: *s_N
+  domain: 'Positive integer'
+- id: planetlib.radiation.shell_mean_intensity.quantity.x
+  revision: '1'
+  <<: *s_x
+  domain: 'From 0 to 1'
+- id: planetlib.radiation.shell_mean_intensity.quantity.d
+  revision: '1'
+  <<: *s_d
+  domain: 'Either +1 or -1'
+- id: planetlib.radiation.shell_mean_intensity.quantity.L
+  revision: '1'
+  <<: *s_L
+  domain: 'Positive real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.W
+  revision: '1'
+  <<: *s_W
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.chi
+  revision: '1'
+  <<: *s_chi
+  domain: 'Nonnegative real'
+- id: planetlib.radiation.shell_mean_intensity.quantity.j
+  revision: '1'
+  <<: *s_j
+  domain: 'Nonnegative real'
+- id: planetlib.radiation.shell_mean_intensity.quantity.tau
+  revision: '1'
+  <<: *s_tau
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.beta
+  revision: '1'
+  <<: *s_beta
+  domain: 'Positive and at most one'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.gamma
+  revision: '1'
+  <<: *s_gamma
+  domain: 'Positive and at most one half'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.incoming
+  revision: '1'
+  <<: *s_incoming
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.d, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.outgoing
+  revision: '1'
+  <<: *s_outgoing
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.d, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.mean
+  revision: '1'
+  <<: *s_mean
+  domain: 'Nonnegative real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.d, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.local
+  revision: '1'
+  <<: *s_local
+  domain: 'Positive real'
+  coordinates:
+  - {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}
+- id: planetlib.radiation.shell_mean_intensity.quantity.V
+  revision: '1'
+  <<: *s_V
+  domain: 'Positive real'
+- id: planetlib.radiation.shell_mean_intensity.quantity.J
+  revision: '1'
+  <<: *s_J
+  domain: 'Nonnegative real'
+- id: planetlib.radiation.shell_mean_intensity.quantity.response
+  revision: '1'
+  <<: *s_response
+  domain: 'Positive real'
+mathematical_models:
+- id: planetlib.radiation.shell_mean_intensity.model
+  revision: '1'
+  description: >-
+    Sweep homogeneous visits in both directions and average the internal specific intensity and local
+    emission response over a sampled shell.
+  scope: >-
+    At one ordinary frequency each visit has constant prescribed isotropic coefficients common to this
+    shell. Supply incident intensities in physical travel order. The two opposite directions have equal
+    weight. Each nonnegative projected area includes any symmetry multiplicity, and the sampled volume
+    is positive. The average uses supplied quadrature. A doubled core weight requires reflection
+    symmetry of the omitted interval. No scattering closure, population solution or angular convergence
+    follows. The local derivative omits radiation returning through other visits.
+  quantities:
+    i: {role: coordinate, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.i, revision: '1'}}
+    N: {role: parameter, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.N, revision: '1'}}
+    x: {role: coordinate, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.x, revision: '1'}}
+    d: {role: coordinate, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.d, revision: '1'}}
+    L: {role: input, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.L, revision: '1'}}
+    W: {role: input, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.W, revision: '1'}}
+    chi: {role: input, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.chi, revision: '1'}}
+    j: {role: input, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.j, revision: '1'}}
+    tau: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.tau, revision: '1'}}
+    beta: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.beta, revision: '1'}}
+    gamma: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.gamma, revision: '1'}}
+    incoming: {role: input, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.incoming, revision: '1'}}
+    outgoing: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.outgoing, revision: '1'}}
+    mean: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.mean, revision: '1'}}
+    local: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.local, revision: '1'}}
+    V: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.V, revision: '1'}}
+    J: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.J, revision: '1'}}
+    response: {role: derived, quantity: {id: planetlib.radiation.shell_mean_intensity.quantity.response, revision: '1'}}
+  relations:
+  - id: depth
+    equation: {id: planetlib.radiation.shell_mean_intensity.depth, revision: '1'}
+    role: Set the path optical depth.
+    quantities: {L: L, chi: chi, i: i, tau: tau}
+  - id: attenuation
+    equation: {id: planetlib.radiation.shell_mean_intensity.attenuation, revision: '1'}
+    role: Average the attenuation along a visit.
+    quantities: {beta: beta, i: i, tau: tau, x: x}
+  - id: emission_weight
+    equation: {id: planetlib.radiation.shell_mean_intensity.emission_weight, revision: '1'}
+    role: Average the emission contribution along a visit.
+    quantities: {gamma: gamma, i: i, tau: tau, x: x}
+  - id: exit
+    equation: {id: planetlib.radiation.shell_mean_intensity.exit, revision: '1'}
+    role: Propagate a directed beam.
+    quantities: {L: L, beta: beta, d: d, i: i, incoming: incoming, j: j, outgoing: outgoing, tau: tau}
+  - id: path_mean
+    equation: {id: planetlib.radiation.shell_mean_intensity.path_mean, revision: '1'}
+    role: Average the directed intensity inside the visit.
+    quantities: {L: L, beta: beta, d: d, gamma: gamma, i: i, incoming: incoming, j: j, mean: mean}
+  - id: local_response
+    equation: {id: planetlib.radiation.shell_mean_intensity.local_response, revision: '1'}
+    role: Differentiate the visit mean at fixed entrance intensity.
+    quantities: {L: L, gamma: gamma, i: i, local: local}
+  - id: volume
+    equation: {id: planetlib.radiation.shell_mean_intensity.volume, revision: '1'}
+    role: Compute the sampled volume.
+    quantities: {L: L, N: N, V: V, W: W, i: i}
+  - id: shell_mean
+    equation: {id: planetlib.radiation.shell_mean_intensity.shell_mean, revision: '1'}
+    role: Average both directions over the sampled volume.
+    quantities: {J: J, L: L, N: N, V: V, W: W, i: i, mean: mean}
+  - id: shell_response
+    equation: {id: planetlib.radiation.shell_mean_intensity.shell_response, revision: '1'}
+    role: Average local responses.
+    quantities: {L: L, N: N, V: V, W: W, i: i, local: local, response: response}
+assessments:
+- id: planetlib.radiation.shell_mean_intensity.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.radiation.shell_mean_intensity.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.radiation.shell_mean_intensity.definition
+  context: planetlib.radiation.shell_mean_intensity.extraction
+  method: &review {id: initial, revision: '1', description: Identify an open review at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.shell_mean_intensity.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.radiation.shell_mean_intensity.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.radiation.shell_mean_intensity.definition
+  context: planetlib.radiation.shell_mean_intensity.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.shell_mean_intensity.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.radiation.shell_mean_intensity.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.radiation.shell_mean_intensity.definition
+  context: planetlib.radiation.shell_mean_intensity.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.radiation.shell_mean_intensity.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.radiation.shell_mean_intensity.mathematical_consistency.initial
+  action: Review the mathematical identities and limiting cases against independent calculations.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.radiation.shell_mean_intensity.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.radiation.shell_mean_intensity.source_correspondence.initial
+  action: Compare the quantities, units and boundary choices with the source.
+  completion: Record a separate assessment and its evidence.
+- id: planetlib.radiation.shell_mean_intensity.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.radiation.shell_mean_intensity.physical_applicability.initial
+  action: Specify a target and compare independent physical evidence.
+  completion: Record a separate assessment and its evidence.
