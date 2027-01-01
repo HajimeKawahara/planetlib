@@ -86,6 +86,7 @@ inspection of the implementation from inspection of the original literature.
 | [Atmospheric columns](../catalog/atmosphere/columns.yaml) | Cross section times column, geometric and pressure columns, mass/number mixing conversion, CIA and inverse-square hydrostatic balance | Constant layer gravity/composition for the pressure-column approximation. Radial profiles and a boundary for hydrostatic integration. |
 | [Pure absorption](../catalog/radiation/pure_absorption.yaml) | Ray transfer, transmission, homogeneous-layer solution and outgoing angular flux | Physical specific intensity. Thermal closure, incoming boundary, angular quadrature and source interpolation remain external. |
 | [Spherical transmission](../catalog/radiation/spherical_transmission.yaml) | Spherical chord depth, blocked area, bottom-radius normalization and stellar transit depth | Spherical pure absorption, an opaque bottom and specified top. Quadrature, refraction and limb-dependent stellar illumination require their own models. |
+| [Transit observation](../catalog/radiation/transit_observation.yaml) | Quiet transit chord, unocculted spots and the photon flux lost in one finite pixel | Supply the stellar templates, fractional quiet-disk depths and linear pixel response. Excludes spot crossings and limb darkening. |
 | [Line mixing](../catalog/spectroscopy/line_mixing.yaml) | Modified exponential gap transfer, detailed balance, a complex response and a shared Doppler velocity | The absorber, transition selection, collision coefficients, baseline algorithm and validation data are supplied by the adopter. |
 | [Observation operators](../catalog/spectroscopy/observation.yaml) | Gaussian velocity kernel, nonrelativistic RV sampling, quadratic limb darkening, normalized rotation and convolution | Constant local spectrum for the rotational kernel. Finite grids, interpolation, edge policies and exposure integration remain provider choices. |
 
@@ -102,6 +103,23 @@ rounded prefactors. None of these entries endorses a spectral database, solver,
 grid, atmosphere or empirical application. ExoJAX retains its own bindings,
 numerical comparisons and assessments. Catalog expressions remain the only
 maintained shared formula source.
+
+## Primary transits with unocculted spots
+
+[`planetlib.radiation.transit_observation.model@1`](../catalog/radiation/transit_observation.yaml)
+uses the [HAT-P-11 b example](https://github.com/HajimeKawahara/exojax-examples/tree/1508f6c6aeaae87547153c5214b4e7117873557b/transmission/survey/hatp11b)
+to define a measurement at a single epoch. Supply both stellar templates in
+photons per unit time and area **per incident spectral sample**. Convert
+energy densities to photons and include the spectral integration measure
+once. Align the incident spectra and the planet depths on that same grid.
+Convert depths in ppm to fractions before applying the model.
+
+The planet blocks quiet photosphere. Unocculted spots change the total light
+against which that loss is measured. The response to each incident sample
+includes the acceptance of the chosen pixel after spectral broadening.
+Apply it to both fluxes before dividing. The [exact examples](../tests/test_transit_observation.py)
+show why averaging individual depths can give a different answer. Binning
+fitted pixel depths for a statistical analysis is a separate operation.
 
 ## Eclipse observations and entropy evolution
 
