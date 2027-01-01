@@ -1,0 +1,209 @@
+schema_version: '0.6'
+model:
+  id: planetlib.radiation.self_lensing
+  name: Foreground self-lensing and occultation
+  description: Predict the signed instantaneous flux change from a small opaque lens in front of a luminous
+    primary.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/radiation/self_lensing.yaml]
+subjects:
+- id: planetlib.radiation.self_lensing.definition
+  implementation: *catalog
+  selected_files: {catalog/radiation/self_lensing.yaml: null}
+contexts:
+- id: planetlib.radiation.self_lensing.extraction
+  scope: One passband and one foreground geometry in a distant binary. Both the Einstein and opaque radii are
+    small relative to the primary radius.
+evidence:
+- id: planetlib.radiation.self_lensing.source
+  kind: implementation
+  summary: The lens and opaque terms preserve the relative sign, factor of two and normalization of the two DA
+    light curves.
+  scope: One passband and one foreground geometry in a distant binary. Both the Einstein and opaque radii are
+    small relative to the primary radius.
+  sources:
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/joint_slb/model.py#L1-L7
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/joint_slb/jax_model.py#L33
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/joint_slb/jax_model.py#L126-L128
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/model.py#L49-L62
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/secondary.py#L101-L118
+  - https://arxiv.org/abs/1801.07874
+  - https://arxiv.org/abs/astro-ph/0303457
+  provenance:
+    role: implementation
+    location: GaiaTessSLB joint DA fits for SLB5 and SLB6 at commit 425ad71.
+    inspection: partial
+    note: The catalog uses SI lengths and masses. The providers absorb conversions from solar masses and au into
+      a coefficient and return a radius in solar radii. They average over exposure time after evaluating each
+      geometry.
+assumptions:
+- statement: The primary lies farther from the observer than the companion. The observer distance greatly
+    exceeds the binary separation, so the two projected radius scales coincide to leading order.
+  evidence: &source [planetlib.radiation.self_lensing.source]
+- statement: The same positive blocked-light convention, separation and intensity profile apply to both disks.
+    Companion light and other constant flux enter only through the baseline.
+  evidence: *source
+limitations:
+- statement: This inverted-transit approximation has no error bound near the limb. The adopter supplies the
+    transit kernel, orbit, exposure integration and any background eclipse model.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The small-lens approximation meets the photometric precision needed for a selected foreground
+    event.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.radiation.self_lensing.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: For a uniform source with both disks fully inside the limb, the signal vanishes when the opaque
+    area equals twice the Einstein disk area.
+  scope: One passband and one foreground geometry in a distant binary. Both the Einstein and opaque radii are
+    small relative to the primary radius.
+  mathematical_models: &models
+  - {id: planetlib.radiation.self_lensing.model, revision: '1'}
+- id: planetlib.radiation.self_lensing.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The lens and opaque terms preserve the relative sign, factor of two and normalization of the two DA
+    light curves.
+  scope: One passband and one foreground geometry in a distant binary. Both the Einstein and opaque radii are
+    small relative to the primary radius.
+  mathematical_models: *models
+- id: planetlib.radiation.self_lensing.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The small-lens approximation meets the photometric precision needed for a selected foreground
+    event.
+  scope: One passband and one foreground geometry in a distant binary. Both the Einstein and opaque radii are
+    small relative to the primary radius.
+  mathematical_models: *models
+equations:
+- id: planetlib.radiation.self_lensing.einstein_radius
+  revision: '1'
+  description: Take the positive Einstein radius for the foreground branch.
+  scope: Use the line-of-sight separation at this geometry, including any light-time correction.
+  sympy:
+    expression: >-
+      Equality(Symbol('RE'), Mul(Integer(2), Pow(Symbol('c'), Integer(-1)), Pow(Mul(Symbol('G'), Symbol('M'),
+      Symbol('Z')), Rational(1, 2))))
+  symbols:
+    G: &G {latex: 'G', description: 'Newtonian gravitational constant.', unit: 'm^3 kg^-1 s^-2'}
+    M: &M {latex: 'M_2', description: 'Mass of the foreground lens.', unit: 'kg'}
+    Z: &Z {latex: '\Delta z', description: 'Line-of-sight distance from the foreground lens to the primary.', unit: 'm'}
+    c: &c {latex: 'c', description: 'Speed of light in vacuum.', unit: 'm s^-1'}
+    RE: &RE {latex: 'R_E', description: 'Einstein radius in the binary plane in the distant observer limit.', unit: 'm'}
+  evidence: *source
+- id: planetlib.radiation.self_lensing.signal
+  revision: '1'
+  description: Combine twice the Einstein disk contribution with the shadow of the opaque disk.
+  scope: The first kernel argument is separation and the second is disk radius. Both use primary radii. Add
+    unity for normalized flux.
+  sympy:
+    expression: >-
+      Equality(Symbol('s'), Mul(Pow(Symbol('D'), Integer(-1)), Add(Mul(Integer(-1), Function('d')(Symbol('b'),
+      Mul(Pow(Symbol('R1'), Integer(-1)), Symbol('R2')))), Mul(Integer(2), Function('d')(Symbol('b'),
+      Mul(Pow(Symbol('R1'), Integer(-1)), Symbol('RE')))))))
+  symbols:
+    RE: *RE
+    R1: &R1 {latex: 'R_1', description: 'Primary radius.', unit: 'm'}
+    R2: &R2 {latex: 'R_2', description: 'Opaque radius of the lens.', unit: 'm'}
+    b: &b {latex: 'b', description: 'Projected center separation divided by the primary radius.', unit: '1'}
+    d: &d {latex: 'd', description: 'Fraction of primary light blocked as a function of separation and disk radius in primary radii.', unit: '1'}
+    D: &D {latex: 'D', description: 'Unperturbed total flux divided by primary flux in this band.', unit: '1'}
+    s: &s {latex: '\Delta F/F_0', description: 'Signed flux change relative to the unperturbed total. Positive means brightening.', unit: '1'}
+  evidence: *source
+quantities:
+- {id: planetlib.radiation.self_lensing.quantity.G, revision: '1', <<: *G, domain: 'Positive real'}
+- {id: planetlib.radiation.self_lensing.quantity.M, revision: '1', <<: *M, domain: 'Positive real'}
+- {id: planetlib.radiation.self_lensing.quantity.Z, revision: '1', <<: *Z, domain: 'Positive real'}
+- {id: planetlib.radiation.self_lensing.quantity.c, revision: '1', <<: *c, domain: 'Positive real'}
+- {id: planetlib.radiation.self_lensing.quantity.RE, revision: '1', <<: *RE, domain: 'Positive real'}
+- {id: planetlib.radiation.self_lensing.quantity.R1, revision: '1', <<: *R1, domain: 'Positive real'}
+- {id: planetlib.radiation.self_lensing.quantity.R2, revision: '1', <<: *R2, domain: 'Nonnegative real'}
+- {id: planetlib.radiation.self_lensing.quantity.b, revision: '1', <<: *b, domain: 'Nonnegative real'}
+- {id: planetlib.radiation.self_lensing.quantity.d, revision: '1', <<: *d, domain: 'Between zero and one for nonnegative arguments'}
+- {id: planetlib.radiation.self_lensing.quantity.D, revision: '1', <<: *D, domain: 'D >= 1'}
+- {id: planetlib.radiation.self_lensing.quantity.s, revision: '1', <<: *s, domain: 'Real'}
+mathematical_models:
+- id: planetlib.radiation.self_lensing.model
+  revision: '1'
+  description: Predict the signed instantaneous flux change from a small opaque lens in front of a luminous
+    primary.
+  scope: One passband and one foreground geometry in a distant binary. Both the Einstein and opaque radii are
+    small relative to the primary radius.
+  quantities:
+    G: {role: input, quantity: {id: planetlib.radiation.self_lensing.quantity.G, revision: '1'}}
+    M: {role: parameter, quantity: {id: planetlib.radiation.self_lensing.quantity.M, revision: '1'}}
+    Z: {role: input, quantity: {id: planetlib.radiation.self_lensing.quantity.Z, revision: '1'}}
+    c: {role: input, quantity: {id: planetlib.radiation.self_lensing.quantity.c, revision: '1'}}
+    RE: {role: derived, quantity: {id: planetlib.radiation.self_lensing.quantity.RE, revision: '1'}}
+    R1: {role: parameter, quantity: {id: planetlib.radiation.self_lensing.quantity.R1, revision: '1'}}
+    R2: {role: parameter, quantity: {id: planetlib.radiation.self_lensing.quantity.R2, revision: '1'}}
+    b: {role: input, quantity: {id: planetlib.radiation.self_lensing.quantity.b, revision: '1'}}
+    d: {role: input, quantity: {id: planetlib.radiation.self_lensing.quantity.d, revision: '1'}}
+    D: {role: input, quantity: {id: planetlib.radiation.self_lensing.quantity.D, revision: '1'}}
+    s: {role: derived, quantity: {id: planetlib.radiation.self_lensing.quantity.s, revision: '1'}}
+  relations:
+  - id: einstein_radius
+    role: Lens scale
+    equation: {id: planetlib.radiation.self_lensing.einstein_radius, revision: '1'}
+    quantities: {G: G, M: M, Z: Z, c: c, RE: RE}
+  - id: signal
+    role: Photometric signal
+    equation: {id: planetlib.radiation.self_lensing.signal, revision: '1'}
+    quantities: {RE: RE, R1: R1, R2: R2, b: b, d: d, D: D, s: s}
+assessments:
+- id: planetlib.radiation.self_lensing.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.radiation.self_lensing.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.radiation.self_lensing.definition
+  context: planetlib.radiation.self_lensing.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.self_lensing.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.radiation.self_lensing.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.radiation.self_lensing.definition
+  context: planetlib.radiation.self_lensing.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.self_lensing.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.radiation.self_lensing.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.radiation.self_lensing.definition
+  context: planetlib.radiation.self_lensing.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.radiation.self_lensing.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.radiation.self_lensing.mathematical_consistency.initial
+  action: Check limiting cases and symbolic identities.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.self_lensing.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.radiation.self_lensing.source_correspondence.initial
+  action: Compare conventions, units and signs against the pinned sources.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.self_lensing.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.radiation.self_lensing.physical_applicability.initial
+  action: Specify the system and accuracy target and compare independent evidence.
+  completion: Record a separate assessment with evidence for this claim.
