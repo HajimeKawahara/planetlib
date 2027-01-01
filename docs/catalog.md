@@ -124,11 +124,12 @@ fitted pixel depths for a statistical analysis is a separate operation.
 
 ## Eclipse observations and entropy evolution
 
-Three revision 1 models come from the [WASP-18b example](https://github.com/HajimeKawahara/exojax-examples/tree/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b).
+The flux ratio, contributions and group entropy models come from the [WASP-18b example](https://github.com/HajimeKawahara/exojax-examples/tree/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b).
 
 | Model | Scope |
 | --- | --- |
 | [planetlib.radiation.eclipse.flux_ratio](../catalog/radiation/eclipse.yaml) | Apply common pixel weights to the planetary and stellar surface spectra separately, then scale their ratio by the projected area ratio. |
+| [Diluted secondary eclipse](../catalog/radiation/eclipse_dilution.yaml) | Convert a companion-to-primary flux ratio to a fractional depth. Third light is relative to the unobscured pair. |
 | [planetlib.radiation.eclipse.contributions](../catalog/radiation/eclipse.yaml) | Split thermal emission among LTE absorbers before binning. Normalize the atmospheric contribution per decade of pressure, keeping reflection and the bottom separate. |
 | [planetlib.atmosphere.entropy_dynamics.group](../catalog/atmosphere/entropy_dynamics.yaml) | Compute the specific entropy tendency of a fixed isentropic group from net heating and cell masses and temperatures. |
 
