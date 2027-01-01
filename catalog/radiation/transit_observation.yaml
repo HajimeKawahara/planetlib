@@ -1,0 +1,208 @@
+schema_version: '0.6'
+model:
+  id: planetlib.radiation.transit_observation
+  name: Transit depth with unocculted spots and a finite detector pixel
+  description: Predict one pixel from the light blocked on a quiet chord and the light of the full stellar disk.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/radiation/transit_observation.yaml]
+subjects:
+- id: planetlib.radiation.transit_observation.definition
+  implementation: *catalog
+  selected_files: {catalog/radiation/transit_observation.yaml: null}
+contexts:
+- id: planetlib.radiation.transit_observation.extraction
+  scope: Primary transit at one epoch with a supplied common linear photon response.
+evidence:
+- id: planetlib.radiation.transit_observation.source
+  kind: implementation
+  summary: Quiet-star photon weights, spot colors and the ratio of integrals in the HAT-P-11 b example.
+  scope: The nominal spectrum at fixed response and stellar templates.
+  sources:
+  - https://github.com/HajimeKawahara/exojax-examples/blob/1508f6c6aeaae87547153c5214b4e7117873557b/transmission/survey/hatp11b/response.py#L36-L53
+  - https://github.com/HajimeKawahara/exojax-examples/blob/1508f6c6aeaae87547153c5214b4e7117873557b/transmission/survey/hatp11b/response.py#L87-L117
+  - https://github.com/HajimeKawahara/exojax-examples/blob/1508f6c6aeaae87547153c5214b4e7117873557b/transmission/survey/hatp11b/atmosphere.py#L31-L41
+  - https://github.com/HajimeKawahara/exojax-examples/blob/1508f6c6aeaae87547153c5214b4e7117873557b/transmission/survey/hatp11b/atmosphere.py#L124-L133
+  - https://github.com/HajimeKawahara/exojax-examples/blob/1508f6c6aeaae87547153c5214b4e7117873557b/transmission/survey/hatp11b/check_physics.py#L61-L67
+  provenance:
+    role: implementation
+    location: The stellar, finite, sample and illuminate functions in the pinned transit example.
+    inspection: partial
+    note: The implementation normalizes the response by quiet photons and works in ppm. The catalog uses fractional depths.
+assumptions:
+- statement: The planet covers only quiet photosphere. Each stellar component has uniform brightness at each spectral sample.
+  evidence: &source [planetlib.radiation.transit_observation.source]
+- statement: Both templates describe the same projected disk and distance. The spot fraction is fixed across the spectrum at this epoch.
+  evidence: *source
+- statement: The incident spectra share one grid. Each sample includes its photon conversion and integration measure exactly once.
+  evidence: *source
+limitations:
+- statement: Spot crossings, limb darkening, additional light sources, light-curve fitting and detector nonlinearity are outside this model.
+  evidence: *source
+- statement: The adopter supplies the planet spectrum, templates, wavelength registration, line spread function and pixel acceptance.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: Use on a particular star requires independent checks of the stellar surface and transit geometry.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.radiation.transit_observation.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: The ratio is invariant under common positive response scaling and reduces to a depth weighted by detected photons for a uniform star.
+  scope: Nonnegative photon fluxes, positive detected stellar flux and a common linear response.
+  mathematical_models: &models [{id: planetlib.radiation.transit_observation.model, revision: '1'}]
+- id: planetlib.radiation.transit_observation.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The definitions preserve the nominal pixel and stellar conventions of the cited implementation.
+  scope: A separate comparison must account for sampling, normalization, spectral coordinates and units.
+  mathematical_models: *models
+- id: planetlib.radiation.transit_observation.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The illumination and response assumptions describe a selected transit to the required precision.
+  scope: The adopter must identify the system, epoch and accuracy criterion.
+  mathematical_models: *models
+equations:
+- id: planetlib.radiation.transit_observation.stellar_disk
+  revision: '1'
+  description: Mix the quiet and spotted contributions to the out-of-transit photon flux.
+  scope: One incident spectral sample with a common projected area convention for both templates.
+  sympy:
+    expression: >-
+      Equality(Function('F')(Symbol('k')), Add(Mul(Symbol('f'), Function('S')(Symbol('k'))),
+      Mul(Add(Integer(1), Mul(Integer(-1), Symbol('f'))), Function('Q')(Symbol('k')))))
+  symbols:
+    k: &k {latex: k, description: Incident spectral sample index., unit: '1'}
+    f: &f {latex: f, description: Projected fraction of the stellar disk covered by unocculted spots., unit: '1'}
+    Q: &Q {latex: Q_k, description: Photon flux in this sample for a fully quiet disk., unit: photon s^-1 cm^-2}
+    S: &S {latex: S_k, description: Photon flux in this sample for a disk at spot brightness., unit: photon s^-1 cm^-2}
+    F: &F {latex: F_k, description: Out-of-transit stellar photon flux in this sample., unit: photon s^-1 cm^-2}
+  evidence: *source
+- id: planetlib.radiation.transit_observation.blocked_light
+  revision: '1'
+  description: Compute the missing photons from the quiet part of the disk alone.
+  scope: The occulted area lies entirely on the quiet component. The depth already includes the stellar radius normalization.
+  sympy:
+    expression: "Equality(Function('B')(Symbol('k')), Mul(Function('Q')(Symbol('k')), Function('d')(Symbol('k'))))"
+  symbols:
+    k: *k
+    Q: *Q
+    d: &d {latex: d_k, description: Fractional transit depth against a fully quiet disk in this sample., unit: '1'}
+    B: &B {latex: B_k, description: Blocked photon flux in this sample., unit: photon s^-1 cm^-2}
+  evidence: *source
+- id: planetlib.radiation.transit_observation.pixel_depth
+  revision: '1'
+  description: Apply the same finite pixel response to blocked and out-of-transit photons before division.
+  scope: One detector pixel with a strictly positive out-of-transit signal. The weights exclude the incident spectra.
+  assumptions:
+  - The nonnegative response includes the throughput and the line spread function integrated over the pixel.
+  - The same linear response applies in and out of transit. A common positive scale cancels.
+  sympy:
+    expression: >-
+      Equality(Symbol('D'), Mul(Sum(Mul(Function('B')(Symbol('k')), Function('w')(Symbol('k'))),
+      Tuple(Symbol('k'), Integer(1), Symbol('n'))), Pow(Sum(Mul(Function('F')(Symbol('k')), Function('w')(Symbol('k'))),
+      Tuple(Symbol('k'), Integer(1), Symbol('n'))), Integer(-1))))
+  symbols:
+    k: *k
+    n: &n {latex: n, description: Number of incident spectral samples., unit: '1'}
+    w: &w {latex: w_k, description: Relative response of this pixel to photons in sample k., unit: '1'}
+    B: *B
+    F: *F
+    D: &D {latex: D, description: Fractional loss of out-of-transit photon flux in the selected pixel., unit: '1'}
+  evidence: *source
+quantities:
+- {id: planetlib.radiation.transit_observation.quantity.n, revision: '1', <<: *n, domain: Positive integer}
+- {id: planetlib.radiation.transit_observation.quantity.k, revision: '1', <<: *k, domain: Integer from 1 through n}
+- {id: planetlib.radiation.transit_observation.quantity.f, revision: '1', <<: *f, domain: '0 <= f < 1'}
+- {id: planetlib.radiation.transit_observation.quantity.Q, revision: '1', <<: *Q, domain: Nonnegative real,
+  coordinates: &grid [{id: planetlib.radiation.transit_observation.quantity.k, revision: '1'}]}
+- {id: planetlib.radiation.transit_observation.quantity.S, revision: '1', <<: *S, domain: Nonnegative real, coordinates: *grid}
+- {id: planetlib.radiation.transit_observation.quantity.F, revision: '1', <<: *F, domain: Nonnegative with positive response sum, coordinates: *grid}
+- {id: planetlib.radiation.transit_observation.quantity.d, revision: '1', <<: *d, domain: '0 <= d(k) <= 1 - f', coordinates: *grid}
+- {id: planetlib.radiation.transit_observation.quantity.B, revision: '1', <<: *B, domain: '0 <= B(k) <= F(k)', coordinates: *grid}
+- {id: planetlib.radiation.transit_observation.quantity.w, revision: '1', <<: *w, domain: Nonnegative real, coordinates: *grid}
+- {id: planetlib.radiation.transit_observation.quantity.D, revision: '1', <<: *D, domain: '0 <= D <= 1'}
+mathematical_models:
+- id: planetlib.radiation.transit_observation.model
+  revision: '1'
+  description: Transit depth on a quiet chord against a partly spotted star.
+  scope: One pixel at one epoch. Both fluxes use the same linear response to incident photons.
+  quantities:
+    n: {role: parameter, quantity: {id: planetlib.radiation.transit_observation.quantity.n, revision: '1'}}
+    k: {role: coordinate, quantity: {id: planetlib.radiation.transit_observation.quantity.k, revision: '1'}}
+    f: {role: parameter, quantity: {id: planetlib.radiation.transit_observation.quantity.f, revision: '1'}}
+    Q: {role: input, quantity: {id: planetlib.radiation.transit_observation.quantity.Q, revision: '1'}}
+    S: {role: input, quantity: {id: planetlib.radiation.transit_observation.quantity.S, revision: '1'}}
+    d: {role: input, quantity: {id: planetlib.radiation.transit_observation.quantity.d, revision: '1'}}
+    w: {role: input, quantity: {id: planetlib.radiation.transit_observation.quantity.w, revision: '1'}}
+    F: {role: derived, quantity: {id: planetlib.radiation.transit_observation.quantity.F, revision: '1'}}
+    B: {role: derived, quantity: {id: planetlib.radiation.transit_observation.quantity.B, revision: '1'}}
+    D: {role: derived, quantity: {id: planetlib.radiation.transit_observation.quantity.D, revision: '1'}}
+  relations:
+  - id: stellar_disk
+    role: Stellar illumination
+    equation: {id: planetlib.radiation.transit_observation.stellar_disk, revision: '1'}
+    quantities: {k: k, f: f, Q: Q, S: S, F: F}
+  - id: blocked_light
+    role: Occultation
+    equation: {id: planetlib.radiation.transit_observation.blocked_light, revision: '1'}
+    quantities: {k: k, Q: Q, d: d, B: B}
+  - id: pixel_depth
+    role: Photon response
+    equation: {id: planetlib.radiation.transit_observation.pixel_depth, revision: '1'}
+    quantities: {k: k, n: n, w: w, B: B, F: F, D: D}
+assessments:
+- id: planetlib.radiation.transit_observation.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.radiation.transit_observation.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.radiation.transit_observation.definition
+  context: planetlib.radiation.transit_observation.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.transit_observation.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.radiation.transit_observation.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.radiation.transit_observation.definition
+  context: planetlib.radiation.transit_observation.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.transit_observation.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.radiation.transit_observation.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.radiation.transit_observation.definition
+  context: planetlib.radiation.transit_observation.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.radiation.transit_observation.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.radiation.transit_observation.mathematical_consistency.initial
+  action: Check the symbolic identities and limiting cases.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.transit_observation.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.radiation.transit_observation.source_correspondence.initial
+  action: Compare the pinned source with the equations and unit conventions.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.transit_observation.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.radiation.transit_observation.physical_applicability.initial
+  action: Specify the transit geometry and compare independent physical evidence.
+  completion: Record a separate assessment with evidence for this claim.
