@@ -1,0 +1,331 @@
+schema_version: '0.6'
+model:
+  id: planetlib.spectroscopy.rotating_disk
+  name: Doppler spectra of a rotating sphere
+  description: Integrate spatially varying, angle-dependent spectra over the visible surface at one time.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/spectroscopy/rotating_disk.yaml]
+subjects:
+- id: planetlib.spectroscopy.rotating_disk.definition
+  implementation: *catalog
+  selected_files: {catalog/spectroscopy/rotating_disk.yaml: null}
+contexts:
+- id: planetlib.spectroscopy.rotating_disk.extraction
+  scope: &scope Rigid spherical rotation, a distant observer and a time-independent field of local spectra in the rotating frame.
+evidence:
+- id: planetlib.spectroscopy.rotating_disk.source
+  kind: implementation
+  summary: Doraex advances surface elements, samples their individual spectra and weights the visible disk.
+  scope: *scope
+  sources:
+  - https://github.com/HajimeKawahara/doraex/blob/5cbae8039d618fbbcc2df6b9c0482a758856cd4b/src/doraex/geometry/rotation.py#L6-L102
+  - https://github.com/HajimeKawahara/doraex/blob/5cbae8039d618fbbcc2df6b9c0482a758856cd4b/src/doraex/operators/doppler.py#L10-L23
+  - https://github.com/HajimeKawahara/doraex/blob/5cbae8039d618fbbcc2df6b9c0482a758856cd4b/src/doraex/operators/doppler.py#L118-L159
+  - https://github.com/HajimeKawahara/doraex/blob/5cbae8039d618fbbcc2df6b9c0482a758856cd4b/src/doraex/operators/design_matrix.py#L200-L307
+  provenance:
+    role: implementation
+    location: Doraex rotation, Doppler sampling and per-pixel integration at 5cbae80.
+    inspection: partial
+    note: The catalog generalizes the equal-area sum and folds the optional limb law into the local intensity.
+      The source accepts arbitrary profile units. This definition uses intensity per wavelength with unit exposure weight.
+assumptions:
+- statement: The period and equatorial speed describe the same sphere. Each element has a fixed position and
+    area in the rotating frame. Its local emission can depend on the outgoing cosine.
+  evidence: &source [planetlib.spectroscopy.rotating_disk.source]
+limitations:
+- statement: Only the wavelength argument shifts. The model omits relativistic amplitude changes, aberration,
+    occultations and instrumental effects. The adopter supplies spectral coverage and spatial quadrature.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The adopter must check the geometry and shift approximation for the target and accuracy required.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.spectroscopy.rotating_disk.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: At a fixed colatitude, equal and opposite offsets from the central meridian have equal viewing
+    cosines and reciprocal shifts. Hidden elements contribute zero.
+  scope: *scope
+  mathematical_models: &models
+  - {id: planetlib.spectroscopy.rotating_disk.model, revision: '1'}
+- id: planetlib.spectroscopy.rotating_disk.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: With equal areas and a separable limb law, the rotation and sampling conventions match the pinned operator.
+  scope: *scope
+  mathematical_models: *models
+- id: planetlib.spectroscopy.rotating_disk.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The adopted local spectra and rotation model predict a specified observed spectrum to the required accuracy.
+  scope: *scope
+  mathematical_models: *models
+equations:
+- id: planetlib.spectroscopy.rotating_disk.longitude
+  revision: '1'
+  description: Advance each longitude from the reference meridian.
+  scope: The central meridian has longitude zero at time zero and moves toward negative co-rotating longitude.
+  sympy:
+    expression: >-
+      Equality(Function('angle')(Symbol('j'), Symbol('t')), Add(Function('phi')(Symbol('j')), Mul(Integer(2), pi,
+      Pow(Symbol('P'), Integer(-1)), Symbol('t'))))
+  symbols:
+    j: &j {latex: 'j', description: 'Surface element index.', unit: '1'}
+    t: &t {latex: 't', description: 'Time since the phase origin.', unit: 's'}
+    P: &P {latex: 'P_{\rm rot}', description: 'Rotation period.', unit: 's'}
+    phi: &phi {latex: '\phi', description: 'Co-rotating longitude at the phase origin.', unit: 'rad'}
+    angle: &angle {latex: '\varphi', description: 'Longitude from the central meridian.', unit: 'rad'}
+  evidence: *source
+- id: planetlib.spectroscopy.rotating_disk.projection
+  revision: '1'
+  description: Project the outward normal onto the line of sight.
+  scope: The observer is at inclination inc from the positive spin pole. The angle theta is colatitude.
+  sympy:
+    expression: >-
+      Equality(Function('mu')(Symbol('j'), Symbol('t')), Add(Mul(sin(Symbol('inc')),
+      sin(Function('theta')(Symbol('j'))), cos(Function('angle')(Symbol('j'), Symbol('t')))),
+      Mul(cos(Symbol('inc')), cos(Function('theta')(Symbol('j'))))))
+  symbols:
+    j: *j
+    t: *t
+    inc: &inc {latex: 'i', description: 'Inclination of the spin axis to the observer.', unit: 'rad'}
+    theta: &theta {latex: '\theta', description: 'Colatitude from the positive spin pole.', unit: 'rad'}
+    angle: *angle
+    mu: &mu {latex: '\mu', description: 'Signed viewing cosine of the surface normal.', unit: '1'}
+  evidence: *source
+- id: planetlib.spectroscopy.rotating_disk.visibility
+  revision: '1'
+  description: Clip the projected cosine at the limb.
+  scope: The sphere is opaque. The far side and the exact limb contribute zero projected area.
+  sympy:
+    expression: >-
+      Equality(Function('visible')(Symbol('j'), Symbol('t')), Max(Integer(0), Function('mu')(Symbol('j'),
+      Symbol('t'))))
+  symbols:
+    j: *j
+    t: *t
+    mu: *mu
+    visible: &visible {latex: '\mu_+', description: 'Projected area factor on the visible hemisphere.', unit: '1'}
+  evidence: *source
+- id: planetlib.spectroscopy.rotating_disk.velocity
+  revision: '1'
+  description: Project rigid rotation along the line of sight.
+  scope: Positive velocity denotes recession. Use the same rotation sense as in the longitude relation.
+  sympy:
+    expression: >-
+      Equality(Function('v')(Symbol('j'), Symbol('t')), Mul(Symbol('veq'), sin(Symbol('inc')),
+      sin(Function('angle')(Symbol('j'), Symbol('t'))), sin(Function('theta')(Symbol('j')))))
+  symbols:
+    j: *j
+    t: *t
+    veq: &veq {latex: 'v_{\rm eq}', description: 'Equatorial speed.', unit: 'km s^-1'}
+    inc: *inc
+    theta: *theta
+    angle: *angle
+    v: &v {latex: 'v_{\rm los}', description: 'Recession velocity of the element.', unit: 'km s^-1'}
+  evidence: *source
+- id: planetlib.spectroscopy.rotating_disk.doppler_factor
+  revision: '1'
+  description: Compute the longitudinal wavelength ratio.
+  scope: Use the line-of-sight component only, with absolute speed below c. Transverse effects are excluded.
+  sympy:
+    expression: >-
+      Equality(Function('D')(Symbol('j'), Symbol('t')), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Symbol('c'),
+      Integer(-2)), Pow(Function('v')(Symbol('j'), Symbol('t')), Integer(2)))), Rational(-1, 2)),
+      Add(Integer(1), Mul(Pow(Symbol('c'), Integer(-1)), Function('v')(Symbol('j'), Symbol('t'))))))
+  symbols:
+    j: *j
+    t: *t
+    v: *v
+    c: &c {latex: 'c', description: 'Speed of light in vacuum.', unit: 'km s^-1'}
+    D: &D {latex: 'D', description: 'Observed wavelength divided by rest wavelength.', unit: '1'}
+  evidence: *source
+- id: planetlib.spectroscopy.rotating_disk.rest_wavelength
+  revision: '1'
+  description: Sample the local spectrum at the inverse shift.
+  scope: At positive velocity the rest wavelength is shorter than the observed wavelength.
+  sympy:
+    expression: >-
+      Equality(Function('rest')(Symbol('j'), Symbol('t'), Symbol('lam')), Mul(Symbol('lam'),
+      Pow(Function('D')(Symbol('j'), Symbol('t')), Integer(-1))))
+  symbols:
+    j: *j
+    t: *t
+    lam: &lam {latex: '\lambda', description: 'Observed wavelength.', unit: 'Angstrom'}
+    D: *D
+    rest: &rest {latex: '\lambda_{\rm rest}', description: 'Local rest wavelength for an observed sample.', unit: 'Angstrom'}
+  evidence: *source
+- id: planetlib.spectroscopy.rotating_disk.disk_sum
+  revision: '1'
+  description: Sum the local intensities over projected surface elements.
+  scope: Supply the full angular dependence in I exactly once. Skip zero-weight elements or use a finite
+    extension at zero cosine. Multiply by the squared radius-to-distance ratio for distant observed flux.
+  sympy:
+    expression: >-
+      Equality(Function('F')(Symbol('t'), Symbol('lam')), Sum(Mul(Function('I')(Symbol('j'),
+      Function('rest')(Symbol('j'), Symbol('t'), Symbol('lam')), Function('visible')(Symbol('j'),
+      Symbol('t'))), Function('area')(Symbol('j')), Function('visible')(Symbol('j'), Symbol('t'))),
+      Tuple(Symbol('j'), Integer(1), Symbol('n'))))
+  symbols:
+    j: *j
+    t: *t
+    lam: *lam
+    n: &n {latex: 'n', description: 'Number of elements on the sphere.', unit: '1'}
+    area: &area {latex: '\Delta\Omega', description: 'Unprojected surface area divided by the squared radius.', unit: 'sr'}
+    visible: *visible
+    rest: *rest
+    I: &I {latex: 'I_\lambda', description: 'Local specific intensity per rest wavelength at the outgoing cosine.',
+      unit: 'erg s^-1 cm^-2 sr^-1 Angstrom^-1'}
+    F: &F {latex: 'F_\lambda', description: 'Disk spectrum per wavelength before geometric dilution.', unit: 'erg s^-1 cm^-2 Angstrom^-1'}
+  evidence: *source
+quantities:
+- {id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1', <<: *j, domain: 'Integer from 1 through n'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1', <<: *t, domain: 'Real'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.lam, revision: '1', <<: *lam, domain: 'Positive real'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.n, revision: '1', <<: *n, domain: 'Positive integer'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.P, revision: '1', <<: *P, domain: 'Positive real'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.inc, revision: '1', <<: *inc, domain: '0 <= inc <= pi'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.veq, revision: '1', <<: *veq, domain: '0 <= veq < c, including the zero-speed limit'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.c, revision: '1', <<: *c, domain: 'Positive real'}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.theta, revision: '1', <<: *theta, domain: '0 <= theta <= pi',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.phi, revision: '1', <<: *phi, domain: 'Real modulo 2 pi',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.area, revision: '1', <<: *area, domain: 'Positive weights summing to 4 pi',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.angle, revision: '1', <<: *angle, domain: 'Real modulo 2 pi',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.mu, revision: '1', <<: *mu, domain: '-1 <= mu <= 1',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.visible, revision: '1', <<: *visible, domain: '0 <= visible <= 1',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.v, revision: '1', <<: *v, domain: 'Absolute value below c',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.D, revision: '1', <<: *D, domain: 'Positive real',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.rest, revision: '1', <<: *rest, domain: 'Positive real',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.lam, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.I, revision: '1', <<: *I, domain: 'Finite nonnegative at all contributing queries',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.rest, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.visible, revision: '1'}]}
+- {id: planetlib.spectroscopy.rotating_disk.quantity.F, revision: '1', <<: *F, domain: 'Nonnegative real',
+  coordinates: [{id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'},
+    {id: planetlib.spectroscopy.rotating_disk.quantity.lam, revision: '1'}]}
+mathematical_models:
+- id: planetlib.spectroscopy.rotating_disk.model
+  revision: '1'
+  description: A wavelength-resolved disk sum for spatially varying local spectra.
+  scope: Evaluate at one time and wavelength. Supply surface areas and rest intensities including any limb law.
+    The output retains the projected area and excludes distance dilution, normalization and exposure averaging.
+  quantities:
+    j: {role: coordinate, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.j, revision: '1'}}
+    t: {role: coordinate, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.t, revision: '1'}}
+    lam: {role: coordinate, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.lam, revision: '1'}}
+    n: {role: input, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.n, revision: '1'}}
+    P: {role: parameter, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.P, revision: '1'}}
+    inc: {role: parameter, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.inc, revision: '1'}}
+    veq: {role: parameter, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.veq, revision: '1'}}
+    c: {role: parameter, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.c, revision: '1'}}
+    theta: {role: input, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.theta, revision: '1'}}
+    phi: {role: input, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.phi, revision: '1'}}
+    area: {role: input, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.area, revision: '1'}}
+    angle: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.angle, revision: '1'}}
+    mu: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.mu, revision: '1'}}
+    visible: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.visible, revision: '1'}}
+    v: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.v, revision: '1'}}
+    D: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.D, revision: '1'}}
+    rest: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.rest, revision: '1'}}
+    I: {role: input, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.I, revision: '1'}}
+    F: {role: derived, quantity: {id: planetlib.spectroscopy.rotating_disk.quantity.F, revision: '1'}}
+  relations:
+  - id: longitude
+    role: Rotation phase
+    equation: {id: planetlib.spectroscopy.rotating_disk.longitude, revision: '1'}
+    quantities: {j: j, t: t, P: P, phi: phi, angle: angle}
+  - id: projection
+    role: Viewing geometry
+    equation: {id: planetlib.spectroscopy.rotating_disk.projection, revision: '1'}
+    quantities: {j: j, t: t, inc: inc, theta: theta, angle: angle, mu: mu}
+  - id: visibility
+    role: Visible hemisphere
+    equation: {id: planetlib.spectroscopy.rotating_disk.visibility, revision: '1'}
+    quantities: {j: j, t: t, mu: mu, visible: visible}
+  - id: velocity
+    role: Radial velocity
+    equation: {id: planetlib.spectroscopy.rotating_disk.velocity, revision: '1'}
+    quantities: {j: j, t: t, veq: veq, inc: inc, theta: theta, angle: angle, v: v}
+  - id: doppler_factor
+    role: Wavelength shift
+    equation: {id: planetlib.spectroscopy.rotating_disk.doppler_factor, revision: '1'}
+    quantities: {j: j, t: t, v: v, c: c, D: D}
+  - id: rest_wavelength
+    role: Spectral coordinate
+    equation: {id: planetlib.spectroscopy.rotating_disk.rest_wavelength, revision: '1'}
+    quantities: {j: j, t: t, lam: lam, D: D, rest: rest}
+  - id: disk_sum
+    role: Disk integration
+    equation: {id: planetlib.spectroscopy.rotating_disk.disk_sum, revision: '1'}
+    quantities: {j: j, t: t, lam: lam, n: n, area: area, visible: visible, rest: rest, I: I, F: F}
+assessments:
+- id: planetlib.spectroscopy.rotating_disk.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.spectroscopy.rotating_disk.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.spectroscopy.rotating_disk.definition
+  context: planetlib.spectroscopy.rotating_disk.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.spectroscopy.rotating_disk.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.spectroscopy.rotating_disk.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.spectroscopy.rotating_disk.definition
+  context: planetlib.spectroscopy.rotating_disk.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.spectroscopy.rotating_disk.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.spectroscopy.rotating_disk.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.spectroscopy.rotating_disk.definition
+  context: planetlib.spectroscopy.rotating_disk.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.spectroscopy.rotating_disk.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.spectroscopy.rotating_disk.mathematical_consistency.initial
+  action: Check rotation symmetries, wavelength limits and sums with distinct spectra.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.spectroscopy.rotating_disk.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.spectroscopy.rotating_disk.source_correspondence.initial
+  action: Compare the geometry, profile units and shift conventions with the pinned implementation.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.spectroscopy.rotating_disk.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.spectroscopy.rotating_disk.physical_applicability.initial
+  action: Test a specified target and accuracy against independent evidence.
+  completion: Record a separate assessment with evidence for this claim.

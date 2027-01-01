@@ -91,6 +91,7 @@ inspection of the implementation from inspection of the original literature.
 | [Transit observation](../catalog/radiation/transit_observation.yaml) | Quiet transit chord, unocculted spots and the photon flux lost in one finite pixel | Supply the stellar templates, fractional quiet-disk depths and linear pixel response. Excludes spot crossings and limb darkening. |
 | [Line mixing](../catalog/spectroscopy/line_mixing.yaml) | Modified exponential gap transfer, detailed balance, a complex response and a shared Doppler velocity | The absorber, transition selection, collision coefficients, baseline algorithm and validation data are supplied by the adopter. |
 | [Observation operators](../catalog/spectroscopy/observation.yaml) | Gaussian velocity kernel, nonrelativistic RV sampling, quadratic limb darkening, normalized rotation and convolution | Constant local spectrum for the rotational kernel. Finite grids, interpolation, edge policies and exposure integration remain provider choices. |
+| [Rotating disk](../catalog/spectroscopy/rotating_disk.yaml) | Project rigid rotation and sum distinct, angle-dependent local spectra at their Doppler-shifted queries. | Supply surface weights and specific intensities per wavelength. The shift changes only the spectral coordinate. |
 
 Spectral cross sections use a per-absorber basis. Column relations provide the
 explicit normalization needed for optical depth. Physical intensity and
@@ -105,6 +106,22 @@ rounded prefactors. None of these entries endorses a spectral database, solver,
 grid, atmosphere or empirical application. ExoJAX retains its own bindings,
 numerical comparisons and assessments. Catalog expressions remain the only
 maintained shared formula source.
+
+## Rotating surfaces
+
+[`planetlib.spectroscopy.rotating_disk.model@1`](../catalog/spectroscopy/rotating_disk.yaml)
+uses the [Doraex](https://github.com/HajimeKawahara/doraex/blob/5cbae8039d618fbbcc2df6b9c0482a758856cd4b/src/doraex/operators/design_matrix.py#L200-L271)
+convention for the spin axis and the sign of the velocity. A receding
+surface element samples a shorter rest wavelength. Surface weights are
+solid angles at the center of the sphere. The model applies projection
+once and retains the disk sum before distance dilution.
+
+Include any limb law in the supplied intensity. A local angular intensity
+from radiative transfer already has this dependence. A provider with a
+hemispheric flux or a density per wavenumber must specify the angular
+model or density conversion. The [symbolic tests](../tests/test_rotating_disk.py)
+exercise the phase convention, visibility, reciprocal shifts and separate
+local spectra.
 
 ## Primary transits with unocculted spots
 
