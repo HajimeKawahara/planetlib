@@ -1,0 +1,298 @@
+schema_version: '0.6'
+model:
+  id: planetlib.astrometry.photocentre
+  name: Photocentre motion of an unresolved binary
+  description: Project two apparent positions along a scan and isolate the common-time limit of the
+    light-weighted orbit.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/astrometry/photocentre.yaml]
+subjects:
+- id: planetlib.astrometry.photocentre.definition
+  implementation: *catalog
+  selected_files: {catalog/astrometry/photocentre.yaml: null}
+contexts:
+- id: planetlib.astrometry.photocentre.extraction
+  scope: Two unresolved point sources with fixed fluxes in one astrometric band and a shared positive parallax.
+evidence:
+- id: planetlib.astrometry.photocentre.source
+  kind: implementation
+  summary: The band weights, signed scale and scan projection follow the two DA implementations.
+  scope: Two unresolved point sources with fixed fluxes in one astrometric band and a shared positive parallax.
+  sources:
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/model.py#L27-L37
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/model.py#L65-L68
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/secondary.py#L89-L98
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/secondary.py#L121-L125
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/likelihood.py#L58-L66
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/secondary.py#L149-L157
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/scripts/model_records/definitions.py#L225-L232
+  provenance:
+    role: implementation
+    location: GaiaTessSLB joint DA fits for SLB5 and SLB6 at commit 425ad71.
+    inspection: partial
+    note: The DA fits weight the two apparent positions by Gaia G flux. The signed scale in their derived
+      quantities uses the primary direction and the companion mass fraction.
+assumptions:
+- statement: The tangent plane has north and east axes. The scan angle runs east from north. All position inputs
+    are barycentric displacements in au.
+  evidence: &source [planetlib.astrometry.photocentre.source]
+- statement: Use the flux ratio of the astrometric band. A ratio from another band requires a separate color
+    model.
+  evidence: *source
+limitations:
+- statement: The scan model excludes reference position, proper motion, instrumental effects, unrelated light
+    and noise.
+  evidence: *source
+- statement: The common-time scale is signed. Its magnitude is an angular semimajor axis before projection. It
+    cannot replace evaluation at separate emission times.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The point-source photocentre describes measured positions in the chosen passband within the
+    required uncertainty.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.astrometry.photocentre.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: A common-time photocentre vanishes for equal mass and light fractions. Exchanging both positions
+    and flux weights preserves the scan prediction.
+  scope: Two unresolved point sources with fixed fluxes in one astrometric band and a shared positive parallax.
+  mathematical_models: &models
+  - {id: planetlib.astrometry.photocentre.along_scan, revision: '1'}
+  - {id: planetlib.astrometry.photocentre.common_time, revision: '1'}
+- id: planetlib.astrometry.photocentre.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The band weights, signed scale and scan projection follow the two DA implementations.
+  scope: Two unresolved point sources with fixed fluxes in one astrometric band and a shared positive parallax.
+  mathematical_models: *models
+- id: planetlib.astrometry.photocentre.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The point-source photocentre describes measured positions in the chosen passband within the
+    required uncertainty.
+  scope: Two unresolved point sources with fixed fluxes in one astrometric band and a shared positive parallax.
+  mathematical_models: *models
+equations:
+- id: planetlib.astrometry.photocentre.light_fraction
+  revision: '1'
+  description: Convert the flux ratio to the companion light fraction.
+  scope: The primary has positive flux in the selected band.
+  sympy:
+    expression: >-
+      Equality(Symbol('beta'), Mul(Symbol('f'), Pow(Add(Symbol('f'), Integer(1)), Integer(-1))))
+  symbols:
+    f: &f {latex: 'f', description: 'Companion flux divided by primary flux in the astrometric band.', unit: '1'}
+    beta: &beta {latex: '\beta', description: 'Companion fraction of the combined astrometric flux.', unit: '1'}
+  evidence: *source
+- id: planetlib.astrometry.photocentre.primary_projection
+  revision: '1'
+  description: Project the apparent primary position.
+  scope: Use the position at the primary emission time for this scan.
+  sympy:
+    expression: >-
+      Equality(Symbol('s1'), Mul(Pow(Symbol('AU'), Integer(-1)), Add(Mul(Symbol('E1'), sin(Symbol('theta'))),
+      Mul(Symbol('N1'), cos(Symbol('theta'))))))
+  symbols:
+    N1: &N1 {latex: 'N_1', description: 'Apparent primary north displacement at its emission time.', unit: 'au'}
+    E1: &E1 {latex: 'E_1', description: 'Apparent primary east displacement at its emission time.', unit: 'au'}
+    theta: &theta {latex: '\theta', description: 'Along-scan position angle east from north.', unit: 'rad'}
+    AU: &AU {latex: '\mathrm{au}', description: 'One astronomical unit for parallax scaling.', unit: 'au'}
+    s1: &s1 {latex: 's_1', description: 'Along-scan primary displacement divided by one au.', unit: '1'}
+  evidence: *source
+- id: planetlib.astrometry.photocentre.companion_projection
+  revision: '1'
+  description: Project the apparent companion position.
+  scope: Use the position at the companion emission time for the same scan.
+  sympy:
+    expression: >-
+      Equality(Symbol('s2'), Mul(Pow(Symbol('AU'), Integer(-1)), Add(Mul(Symbol('E2'), sin(Symbol('theta'))),
+      Mul(Symbol('N2'), cos(Symbol('theta'))))))
+  symbols:
+    N2: &N2 {latex: 'N_2', description: 'Apparent companion north displacement at its emission time.', unit: 'au'}
+    E2: &E2 {latex: 'E_2', description: 'Apparent companion east displacement at its emission time.', unit: 'au'}
+    theta: *theta
+    AU: *AU
+    s2: &s2 {latex: 's_2', description: 'Along-scan companion displacement divided by one au.', unit: '1'}
+  evidence: *source
+- id: planetlib.astrometry.photocentre.orbital_shift
+  revision: '1'
+  description: Average the projected displacements with flux weights and convert to angle.
+  scope: Both components share the same angular conversion.
+  sympy:
+    expression: >-
+      Equality(Symbol('orb'), Mul(Symbol('p'), Add(Mul(Symbol('beta'), Symbol('s2')), Mul(Symbol('s1'),
+      Add(Integer(1), Mul(Integer(-1), Symbol('beta')))))))
+  symbols:
+    beta: *beta
+    s1: *s1
+    s2: *s2
+    p: &p {latex: '\varpi', description: 'True parallax of the binary.', unit: 'mas'}
+    orb: &orb {latex: 'o', description: 'Orbital displacement of the photocentre along the scan.', unit: 'mas'}
+  evidence: *source
+- id: planetlib.astrometry.photocentre.annual_motion
+  revision: '1'
+  description: Add the annual parallax displacement once.
+  scope: The supplied component positions exclude annual motion.
+  sympy:
+    expression: >-
+      Equality(Symbol('mean'), Add(Symbol('orb'), Mul(Symbol('p'), Symbol('pf'))))
+  symbols:
+    p: *p
+    orb: *orb
+    pf: &pf {latex: 'P_{\parallel}', description: 'Along-scan parallax factor with the sign of the predicted displacement.', unit: '1'}
+    mean: &mean {latex: '\mu_{\parallel}', description: 'Sum of orbital and annual parallax terms along the scan.', unit: 'mas'}
+  evidence: *source
+- id: planetlib.astrometry.photocentre.signed_scale
+  revision: '1'
+  description: Keep the sign of the common-time photocentre relative to the primary orbit.
+  scope: Use one orbital phase for both components and a relative vector pointing from companion to primary.
+  sympy:
+    expression: >-
+      Equality(Symbol('alpha'), Mul(Pow(Symbol('AU'), Integer(-1)), Symbol('a'), Symbol('p'), Add(Symbol('B'),
+      Mul(Integer(-1), Symbol('beta')))))
+  symbols:
+    beta: *beta
+    AU: *AU
+    p: *p
+    B: &B {latex: 'B', description: 'Companion mass divided by the total mass.', unit: '1'}
+    a: &a {latex: 'a', description: 'Relative orbital semimajor axis.', unit: 'au'}
+    alpha: &alpha {latex: '\alpha', description: 'Signed angular scale multiplying the primary-oriented relative orbit.', unit: 'mas'}
+  evidence: *source
+quantities:
+- {id: planetlib.astrometry.photocentre.quantity.f, revision: '1', <<: *f, domain: 'Nonnegative real'}
+- {id: planetlib.astrometry.photocentre.quantity.beta, revision: '1', <<: *beta, domain: '0 <= beta < 1'}
+- {id: planetlib.astrometry.photocentre.quantity.N1, revision: '1', <<: *N1, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.E1, revision: '1', <<: *E1, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.N2, revision: '1', <<: *N2, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.E2, revision: '1', <<: *E2, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.theta, revision: '1', <<: *theta, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.AU, revision: '1', <<: *AU, domain: 'Exactly 1 au'}
+- {id: planetlib.astrometry.photocentre.quantity.s1, revision: '1', <<: *s1, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.s2, revision: '1', <<: *s2, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.p, revision: '1', <<: *p, domain: 'Positive real'}
+- {id: planetlib.astrometry.photocentre.quantity.orb, revision: '1', <<: *orb, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.pf, revision: '1', <<: *pf, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.mean, revision: '1', <<: *mean, domain: 'Real'}
+- {id: planetlib.astrometry.photocentre.quantity.B, revision: '1', <<: *B, domain: '0 < B < 1'}
+- {id: planetlib.astrometry.photocentre.quantity.a, revision: '1', <<: *a, domain: 'Positive real'}
+- {id: planetlib.astrometry.photocentre.quantity.alpha, revision: '1', <<: *alpha, domain: 'Real'}
+mathematical_models:
+- id: planetlib.astrometry.photocentre.along_scan
+  revision: '1'
+  description: Predict the orbital and annual displacement along one scan.
+  scope: Supply both apparent positions in au at the same reception epoch. Their emission times can differ. Use
+    the astrometric band for both fluxes.
+  quantities:
+    f: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.f, revision: '1'}}
+    beta: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.beta, revision: '1'}}
+    N1: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.N1, revision: '1'}}
+    E1: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.E1, revision: '1'}}
+    N2: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.N2, revision: '1'}}
+    E2: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.E2, revision: '1'}}
+    theta: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.theta, revision: '1'}}
+    AU: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.AU, revision: '1'}}
+    s1: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.s1, revision: '1'}}
+    s2: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.s2, revision: '1'}}
+    p: {role: parameter, quantity: {id: planetlib.astrometry.photocentre.quantity.p, revision: '1'}}
+    orb: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.orb, revision: '1'}}
+    pf: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.pf, revision: '1'}}
+    mean: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.mean, revision: '1'}}
+  relations:
+  - id: light_fraction
+    role: Astrometric weight
+    equation: {id: planetlib.astrometry.photocentre.light_fraction, revision: '1'}
+    quantities: {f: f, beta: beta}
+  - id: primary_projection
+    role: Primary projection
+    equation: {id: planetlib.astrometry.photocentre.primary_projection, revision: '1'}
+    quantities: {N1: N1, E1: E1, theta: theta, AU: AU, s1: s1}
+  - id: companion_projection
+    role: Companion projection
+    equation: {id: planetlib.astrometry.photocentre.companion_projection, revision: '1'}
+    quantities: {N2: N2, E2: E2, theta: theta, AU: AU, s2: s2}
+  - id: orbital_shift
+    role: Photocentre
+    equation: {id: planetlib.astrometry.photocentre.orbital_shift, revision: '1'}
+    quantities: {beta: beta, s1: s1, s2: s2, p: p, orb: orb}
+  - id: annual_motion
+    role: Along-scan prediction
+    equation: {id: planetlib.astrometry.photocentre.annual_motion, revision: '1'}
+    quantities: {p: p, orb: orb, pf: pf, mean: mean}
+- id: planetlib.astrometry.photocentre.common_time
+  revision: '1'
+  description: Compute the signed photocentre scale for a primary-oriented relative orbit.
+  scope: Common emission time and constant light ratio in the astrometric band. Supply the companion mass
+    fraction and relative semimajor axis.
+  quantities:
+    f: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.f, revision: '1'}}
+    beta: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.beta, revision: '1'}}
+    AU: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.AU, revision: '1'}}
+    p: {role: parameter, quantity: {id: planetlib.astrometry.photocentre.quantity.p, revision: '1'}}
+    B: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.B, revision: '1'}}
+    a: {role: input, quantity: {id: planetlib.astrometry.photocentre.quantity.a, revision: '1'}}
+    alpha: {role: derived, quantity: {id: planetlib.astrometry.photocentre.quantity.alpha, revision: '1'}}
+  relations:
+  - id: light_fraction
+    role: Astrometric weight
+    equation: {id: planetlib.astrometry.photocentre.light_fraction, revision: '1'}
+    quantities: {f: f, beta: beta}
+  - id: signed_scale
+    role: Common-time scale
+    equation: {id: planetlib.astrometry.photocentre.signed_scale, revision: '1'}
+    quantities: {beta: beta, AU: AU, p: p, B: B, a: a, alpha: alpha}
+assessments:
+- id: planetlib.astrometry.photocentre.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.astrometry.photocentre.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.astrometry.photocentre.definition
+  context: planetlib.astrometry.photocentre.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.astrometry.photocentre.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.astrometry.photocentre.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.astrometry.photocentre.definition
+  context: planetlib.astrometry.photocentre.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.astrometry.photocentre.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.astrometry.photocentre.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.astrometry.photocentre.definition
+  context: planetlib.astrometry.photocentre.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.astrometry.photocentre.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.astrometry.photocentre.mathematical_consistency.initial
+  action: Check limiting cases and symbolic identities.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.astrometry.photocentre.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.astrometry.photocentre.source_correspondence.initial
+  action: Compare conventions, units and signs against the pinned sources.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.astrometry.photocentre.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.astrometry.photocentre.physical_applicability.initial
+  action: Specify the system and accuracy target and compare independent evidence.
+  completion: Record a separate assessment with evidence for this claim.

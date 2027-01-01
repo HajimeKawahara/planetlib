@@ -128,6 +128,7 @@ fitted pixel depths for a statistical analysis is a separate operation.
 | Model | Scope |
 | --- | --- |
 | [Binary orbit](../catalog/dynamics/binary_orbit.yaml) | Solve for eccentric longitude, rotate to north, east and receding axes, and evaluate the primary RV at emission. Use a separate light travel time for each component. |
+| [Photocentre astrometry](../catalog/astrometry/photocentre.yaml) | Weight both apparent positions in the astrometric band and add annual parallax along the scan. The signed orbital scale applies only at common emission time. |
 
 ## Eclipse observations and entropy evolution
 
