@@ -1,0 +1,168 @@
+schema_version: '0.6'
+model:
+  id: planetlib.radiation.limb_coordinates
+  name: Triangular coordinates for quadratic limb darkening
+  description: Convert two unit-square coordinates to coefficients for the normalized quadratic intensity law.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/radiation/limb_coordinates.yaml]
+subjects:
+- id: planetlib.radiation.limb_coordinates.definition
+  implementation: *catalog
+  selected_files: {catalog/radiation/limb_coordinates.yaml: null}
+contexts:
+- id: planetlib.radiation.limb_coordinates.extraction
+  scope: One passband with nonnegative intensity and nondecreasing brightness from limb to center.
+evidence:
+- id: planetlib.radiation.limb_coordinates.source
+  kind: implementation
+  summary: The two coefficients have the order and sign used in the light curves of both DA fits.
+  scope: One passband with nonnegative intensity and nondecreasing brightness from limb to center.
+  sources:
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/model.py#L49-L59
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/secondary.py#L101-L113
+  - https://arxiv.org/abs/1308.0009v2
+  provenance:
+    role: implementation
+    location: GaiaTessSLB joint DA fits for SLB5 and SLB6 at commit 425ad71.
+    inspection: partial
+    note: Both providers use the forward map of Kipping (2013). The catalog includes the boundary of the
+      triangle.
+assumptions:
+- statement: The linear and quadratic coefficients multiply the first and second powers of one minus the
+    direction cosine, both subtracted from unity.
+  evidence: &source [planetlib.radiation.limb_coordinates.source]
+limitations:
+- statement: The map alone specifies no sampling density or atmosphere. At q1 equal to zero all q2 give the
+    uniform disk.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The quadratic law and these intensity bounds are adequate for a specified stellar disk and
+    passband.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.radiation.limb_coordinates.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: The open square maps with unit absolute Jacobian to the interior of the physical coefficient
+    triangle.
+  scope: One passband with nonnegative intensity and nondecreasing brightness from limb to center.
+  mathematical_models: &models
+  - {id: planetlib.radiation.limb_coordinates.model, revision: '1'}
+- id: planetlib.radiation.limb_coordinates.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The two coefficients have the order and sign used in the light curves of both DA fits.
+  scope: One passband with nonnegative intensity and nondecreasing brightness from limb to center.
+  mathematical_models: *models
+- id: planetlib.radiation.limb_coordinates.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The quadratic law and these intensity bounds are adequate for a specified stellar disk and
+    passband.
+  scope: One passband with nonnegative intensity and nondecreasing brightness from limb to center.
+  mathematical_models: *models
+equations:
+- id: planetlib.radiation.limb_coordinates.linear
+  revision: '1'
+  description: Set the linear coefficient from the two triangular coordinates.
+  scope: Use the nonnegative square root on the closed unit square.
+  sympy:
+    expression: >-
+      Equality(Symbol('u1'), Mul(Integer(2), Pow(Symbol('q1'), Rational(1, 2)), Symbol('q2')))
+  symbols:
+    q1: &q1 {latex: 'q_1', description: 'Squared sum of the two limb coefficients.', unit: '1'}
+    q2: &q2 {latex: 'q_2', description: 'Triangular coordinate along a line of constant coefficient sum.', unit: '1'}
+    u1: &u1 {latex: 'u_1', description: 'Linear coefficient of the quadratic intensity law.', unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.limb_coordinates.quadratic
+  revision: '1'
+  description: Set the quadratic coefficient, which can be negative.
+  scope: Use the same coordinates as for the linear coefficient.
+  sympy:
+    expression: >-
+      Equality(Symbol('u2'), Add(Mul(Integer(-1), Integer(2), Pow(Symbol('q1'), Rational(1, 2)),
+      Symbol('q2')), Pow(Symbol('q1'), Rational(1, 2))))
+  symbols:
+    q1: *q1
+    q2: *q2
+    u2: &u2 {latex: 'u_2', description: 'Quadratic coefficient of the quadratic intensity law.', unit: '1'}
+  evidence: *source
+quantities:
+- {id: planetlib.radiation.limb_coordinates.quantity.q1, revision: '1', <<: *q1, domain: '0 <= q1 <= 1'}
+- {id: planetlib.radiation.limb_coordinates.quantity.q2, revision: '1', <<: *q2, domain: '0 <= q2 <= 1'}
+- {id: planetlib.radiation.limb_coordinates.quantity.u1, revision: '1', <<: *u1, domain: '0 <= u1 <= 2'}
+- {id: planetlib.radiation.limb_coordinates.quantity.u2, revision: '1', <<: *u2, domain: '-1 <= u2 <= 1'}
+mathematical_models:
+- id: planetlib.radiation.limb_coordinates.model
+  revision: '1'
+  description: Convert two unit-square coordinates to coefficients for the normalized quadratic intensity law.
+  scope: One passband with nonnegative intensity and nondecreasing brightness from limb to center.
+  quantities:
+    q1: {role: parameter, quantity: {id: planetlib.radiation.limb_coordinates.quantity.q1, revision: '1'}}
+    q2: {role: parameter, quantity: {id: planetlib.radiation.limb_coordinates.quantity.q2, revision: '1'}}
+    u1: {role: derived, quantity: {id: planetlib.radiation.limb_coordinates.quantity.u1, revision: '1'}}
+    u2: {role: derived, quantity: {id: planetlib.radiation.limb_coordinates.quantity.u2, revision: '1'}}
+  relations:
+  - id: linear
+    role: Linear coefficient
+    equation: {id: planetlib.radiation.limb_coordinates.linear, revision: '1'}
+    quantities: {q1: q1, q2: q2, u1: u1}
+  - id: quadratic
+    role: Quadratic coefficient
+    equation: {id: planetlib.radiation.limb_coordinates.quadratic, revision: '1'}
+    quantities: {q1: q1, q2: q2, u2: u2}
+assessments:
+- id: planetlib.radiation.limb_coordinates.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.radiation.limb_coordinates.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.radiation.limb_coordinates.definition
+  context: planetlib.radiation.limb_coordinates.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.limb_coordinates.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.radiation.limb_coordinates.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.radiation.limb_coordinates.definition
+  context: planetlib.radiation.limb_coordinates.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.limb_coordinates.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.radiation.limb_coordinates.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.radiation.limb_coordinates.definition
+  context: planetlib.radiation.limb_coordinates.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.radiation.limb_coordinates.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.radiation.limb_coordinates.mathematical_consistency.initial
+  action: Check limiting cases and symbolic identities.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.limb_coordinates.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.radiation.limb_coordinates.source_correspondence.initial
+  action: Compare conventions, units and signs against the pinned sources.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.limb_coordinates.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.radiation.limb_coordinates.physical_applicability.initial
+  action: Specify the system and accuracy target and compare independent evidence.
+  completion: Record a separate assessment with evidence for this claim.
