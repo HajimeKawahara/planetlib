@@ -1,0 +1,477 @@
+schema_version: '0.6'
+model:
+  id: planetlib.dynamics.binary_orbit
+  name: Keplerian binary motion with light travel time
+  description: Connect a primary-oriented orbit to two emission times and the radial velocity of the primary.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/dynamics/binary_orbit.yaml]
+subjects:
+- id: planetlib.dynamics.binary_orbit.definition
+  implementation: *catalog
+  selected_files: {catalog/dynamics/binary_orbit.yaml: null}
+contexts:
+- id: planetlib.dynamics.binary_orbit.extraction
+  scope: Bound Newtonian two-body motion with fixed orbital elements and nonrelativistic speeds. Positive line
+    of sight and radial velocity point away from the observer.
+evidence:
+- id: planetlib.dynamics.binary_orbit.source
+  kind: implementation
+  summary: The primary phase, signed displacements, path delays and velocity convention agree with the shared
+    binary orbit in both joint fits.
+  scope: Bound Newtonian two-body motion with fixed orbital elements and nonrelativistic speeds. Positive line
+    of sight and radial velocity point away from the observer.
+  sources:
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/joint_slb/model.py#L13-L23
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/joint_slb/jax_model.py#L78-L117
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/kepler.py#L8-L43
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/scripts/model_records/definitions.py#L142-L158
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/model.py#L40-L46
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/model.py#L35-L55
+  provenance:
+    role: implementation
+    location: GaiaTessSLB joint DA fits for SLB5 and SLB6 at commit 425ad71.
+    inspection: partial
+    note: The catalog uses a signed companion scale and unwrapped eccentric longitude. The providers wrap phase
+      and apply finite Newton and light-time iterations. The velocity differentiates position with respect to
+      emission time.
+assumptions:
+- statement: The orbit points from companion to primary. The pericenter angle belongs to the primary. The
+    eccentricity vector satisfies h squared plus k squared below one.
+  evidence: &source [planetlib.dynamics.binary_orbit.source]
+- statement: All times use one day scale and reference origin. Reception time excludes the constant path from
+    the barycenter. Each displacement is small compared with the distance to the binary.
+  evidence: *source
+limitations:
+- statement: The model specifies implicit solutions. The adopter supplies a solver and its tolerances.
+    Relativistic velocity terms and light propagation beyond the binary path delay are outside scope.
+  evidence: *source
+- statement: For each apparent position multiply the north, east and receding coordinates evaluated at that
+    component’s emission time by its signed scale in au.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The two-body motion and differential light travel times are adequate for a specified binary and
+    data precision.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.dynamics.binary_orbit.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: The signed scales cancel in the mass-weighted sum at common time and circular motion gives a
+    sinusoidal velocity in emission time.
+  scope: Bound Newtonian two-body motion with fixed orbital elements and nonrelativistic speeds. Positive line
+    of sight and radial velocity point away from the observer.
+  mathematical_models: &models
+  - {id: planetlib.dynamics.binary_orbit.model, revision: '1'}
+- id: planetlib.dynamics.binary_orbit.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The primary phase, signed displacements, path delays and velocity convention agree with the shared
+    binary orbit in both joint fits.
+  scope: Bound Newtonian two-body motion with fixed orbital elements and nonrelativistic speeds. Positive line
+    of sight and radial velocity point away from the observer.
+  mathematical_models: *models
+- id: planetlib.dynamics.binary_orbit.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The two-body motion and differential light travel times are adequate for a specified binary and
+    data precision.
+  scope: Bound Newtonian two-body motion with fixed orbital elements and nonrelativistic speeds. Positive line
+    of sight and radial velocity point away from the observer.
+  mathematical_models: *models
+equations:
+- id: planetlib.dynamics.binary_orbit.relative_scale
+  revision: '1'
+  description: Determine the relative semimajor axis from Kepler’s third law.
+  scope: Select the positive real root for the bound orbit.
+  sympy:
+    expression: >-
+      Equality(Pow(Symbol('a'), Integer(3)), Mul(Rational(1, 4), Pow(pi, Integer(-2)), Symbol('G'),
+      Pow(Symbol('P'), Integer(2)), Add(Symbol('M1'), Symbol('M2'))))
+  symbols:
+    G: &G {latex: 'G', description: 'Newtonian gravitational constant in orbital units.', unit: 'au^3 d^-2 M_sun^-1'}
+    M1: &M1 {latex: 'M_1', description: 'Primary mass.', unit: 'M_sun'}
+    M2: &M2 {latex: 'M_2', description: 'Companion mass.', unit: 'M_sun'}
+    P: &P {latex: 'P', description: 'Orbital period.', unit: 'd'}
+    a: &a {latex: 'a', description: 'Relative semimajor axis.', unit: 'au'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.mass_fraction
+  revision: '1'
+  description: Assign the companion mass fraction.
+  scope: Both masses are positive and in solar units.
+  sympy:
+    expression: >-
+      Equality(Symbol('B'), Mul(Symbol('M2'), Pow(Add(Symbol('M1'), Symbol('M2')), Integer(-1))))
+  symbols:
+    M1: *M1
+    M2: *M2
+    B: &B {latex: 'B', description: 'Companion fraction of the binary mass.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.primary_scale
+  revision: '1'
+  description: Scale the primary displacement from the barycenter.
+  scope: The relative vector points toward the primary.
+  sympy:
+    expression: >-
+      Equality(Symbol('a1'), Mul(Symbol('B'), Symbol('a')))
+  symbols:
+    a: *a
+    B: *B
+    a1: &a1 {latex: 'a_1', description: 'Primary displacement scale measured from the barycenter.', unit: 'au'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.companion_scale
+  revision: '1'
+  description: Scale the companion displacement along the same relative vector.
+  scope: The negative sign reverses direction.
+  sympy:
+    expression: >-
+      Equality(Symbol('a2'), Mul(Integer(-1), Symbol('a'), Add(Integer(1), Mul(Integer(-1), Symbol('B')))))
+  symbols:
+    a: *a
+    B: *B
+    a2: &a2 {latex: 's_2', description: 'Signed companion displacement scale in the primary direction.', unit: 'au'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.kepler
+  revision: '1'
+  description: Solve for the primary eccentric longitude at coordinate time t.
+  scope: Use one continuous angular branch for differentiation. The projected positions are periodic.
+  sympy:
+    expression: >-
+      Equality(Add(Mul(Integer(-1), Symbol('h'), sin(Function('F')(Symbol('t')))), Mul(Symbol('k'),
+      cos(Function('F')(Symbol('t')))), Function('F')(Symbol('t'))), Add(Symbol('L0'), Mul(Integer(2), pi,
+      Pow(Symbol('P'), Integer(-1)), Add(Symbol('t'), Mul(Integer(-1), Symbol('t0'))))))
+  symbols:
+    P: *P
+    t: &t {latex: 't', description: 'Coordinate time at which the orbit is evaluated.', unit: 'd'}
+    t0: &t0 {latex: 't_0', description: 'Reference time for the mean longitude.', unit: 'd'}
+    L0: &L0 {latex: '\lambda_0', description: 'Primary mean longitude at the reference time, measured from the node.', unit: 'rad'}
+    h: &h {latex: 'h', description: 'Eccentricity times cosine of the primary argument of pericenter.', unit: '1'}
+    k: &k {latex: 'k', description: 'Eccentricity times sine of the primary argument of pericenter.', unit: '1'}
+    F: &F {latex: 'F', description: 'Eccentric anomaly plus primary argument of pericenter, continued through circular motion.', unit: 'rad'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.shape
+  revision: '1'
+  description: Compute the nonsingular ellipse factor.
+  scope: The eccentricity vector lies inside the open unit disk.
+  sympy:
+    expression: >-
+      Equality(Symbol('b'), Pow(Add(Pow(Add(Mul(Integer(-1), Pow(Symbol('h'), Integer(2))), Mul(Integer(-1),
+      Pow(Symbol('k'), Integer(2))), Integer(1)), Rational(1, 2)), Integer(1)), Integer(-1)))
+  symbols:
+    h: *h
+    k: *k
+    b: &b {latex: '\eta', description: 'Auxiliary factor for the eccentricity vector.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.plane_x
+  revision: '1'
+  description: Project the ellipse onto the line of nodes.
+  scope: The primary direction fixes the signs of h and k.
+  sympy:
+    expression: >-
+      Equality(Function('X')(Symbol('t')), Add(Mul(Symbol('b'), Symbol('h'), Symbol('k'),
+      sin(Function('F')(Symbol('t')))), Mul(Integer(-1), Symbol('h')), Mul(Add(Mul(Integer(-1), Symbol('b'),
+      Pow(Symbol('k'), Integer(2))), Integer(1)), cos(Function('F')(Symbol('t'))))))
+  symbols:
+    t: *t
+    h: *h
+    k: *k
+    F: *F
+    b: *b
+    X: &X {latex: 'X', description: 'Relative position along the node in units of the relative semimajor axis.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.plane_y
+  revision: '1'
+  description: Project the ellipse onto the second orbital-plane axis.
+  scope: Positive Y points toward the receding half of the orbit for nonzero sine of inclination.
+  sympy:
+    expression: >-
+      Equality(Function('Y')(Symbol('t')), Add(Mul(Symbol('b'), Symbol('h'), Symbol('k'),
+      cos(Function('F')(Symbol('t')))), Mul(Integer(-1), Symbol('k')), Mul(Add(Mul(Integer(-1), Symbol('b'),
+      Pow(Symbol('h'), Integer(2))), Integer(1)), sin(Function('F')(Symbol('t'))))))
+  symbols:
+    t: *t
+    h: *h
+    k: *k
+    F: *F
+    b: *b
+    Y: &Y {latex: 'Y', description: 'Orthogonal in-plane relative position in units of the relative semimajor axis.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.north
+  revision: '1'
+  description: Rotate to the sky north axis.
+  scope: The node angle runs from north toward east.
+  sympy:
+    expression: >-
+      Equality(Function('N')(Symbol('t')), Add(Mul(Function('X')(Symbol('t')), cos(Symbol('node'))),
+      Mul(Integer(-1), Function('Y')(Symbol('t')), sin(Symbol('node')), cos(Symbol('incl')))))
+  symbols:
+    t: *t
+    X: *X
+    Y: *Y
+    incl: &incl {latex: 'i', description: 'Orbital inclination with zero for face-on motion.', unit: 'rad'}
+    node: &node {latex: '\Omega', description: 'Node angle east of north where the primary crosses toward positive receding displacement.', unit: 'rad'}
+    N: &N {latex: 'u_N', description: 'North component of the relative position divided by the relative semimajor axis.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.east
+  revision: '1'
+  description: Rotate to the sky east axis.
+  scope: The node angle runs from north toward east.
+  sympy:
+    expression: >-
+      Equality(Function('E')(Symbol('t')), Add(Mul(Function('X')(Symbol('t')), sin(Symbol('node'))),
+      Mul(Function('Y')(Symbol('t')), cos(Symbol('incl')), cos(Symbol('node')))))
+  symbols:
+    t: *t
+    X: *X
+    Y: *Y
+    incl: *incl
+    node: *node
+    E: &E {latex: 'u_E', description: 'East component of the relative position divided by the relative semimajor axis.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.away
+  revision: '1'
+  description: Project along the line of sight.
+  scope: Positive displacement lengthens the photon path.
+  sympy:
+    expression: >-
+      Equality(Function('Z')(Symbol('t')), Mul(Function('Y')(Symbol('t')), sin(Symbol('incl'))))
+  symbols:
+    t: *t
+    Y: *Y
+    incl: *incl
+    Z: &Z {latex: 'u_z', description: 'Receding component of the relative position divided by the relative semimajor axis.', unit: '1'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.primary_time
+  revision: '1'
+  description: Solve the primary path delay at fixed reception time.
+  scope: The primary displacement is evaluated at its own emission epoch.
+  sympy:
+    expression: >-
+      Equality(Symbol('t1'), Add(Symbol('T'), Mul(Integer(-1), Symbol('a1'), Pow(Symbol('c'), Integer(-1)),
+      Function('Z')(Symbol('t1')))))
+  symbols:
+    a1: *a1
+    Z: *Z
+    T: &T {latex: 'T', description: 'Barycentric reception epoch after removal of the common path delay.', unit: 'd'}
+    c: &c {latex: 'c', description: 'Speed of light.', unit: 'au d^-1'}
+    t1: &t1 {latex: 't_1', description: 'Primary emission time for this reception epoch.', unit: 'd'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.companion_time
+  revision: '1'
+  description: Solve the companion path delay at the same reception time.
+  scope: Use the signed companion scale and the companion emission epoch.
+  sympy:
+    expression: >-
+      Equality(Symbol('t2'), Add(Symbol('T'), Mul(Integer(-1), Symbol('a2'), Pow(Symbol('c'), Integer(-1)),
+      Function('Z')(Symbol('t2')))))
+  symbols:
+    a2: *a2
+    Z: *Z
+    T: *T
+    c: *c
+    t2: &t2 {latex: 't_2', description: 'Companion emission time for this reception epoch.', unit: 'd'}
+  evidence: *source
+- id: planetlib.dynamics.binary_orbit.radial_velocity
+  revision: '1'
+  description: Evaluate the primary line-of-sight velocity at emission and add the systemic velocity.
+  scope: Differentiate before substituting the primary emission time. Use the conversion from au per day to km
+    per second.
+  sympy:
+    expression: >-
+      Equality(Symbol('v'), Add(Mul(Symbol('C'), Symbol('a1'), Subs(Derivative(Function('Z')(Symbol('t')),
+      Tuple(Symbol('t'), Integer(1))), Tuple(Symbol('t')), Tuple(Symbol('t1')))), Symbol('gamma')))
+  symbols:
+    a1: *a1
+    t: *t
+    Z: *Z
+    t1: *t1
+    gamma: &gamma {latex: '\gamma', description: 'Systemic radial velocity.', unit: 'km s^-1'}
+    C: &C {latex: 'C_v', description: 'Conversion from au per day to kilometers per second.', unit: 'km s^-1 per (au d^-1)'}
+    v: &v {latex: 'v_1', description: 'Primary radial velocity at the observed epoch.', unit: 'km s^-1'}
+  evidence: *source
+quantities:
+- {id: planetlib.dynamics.binary_orbit.quantity.G, revision: '1', <<: *G, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.M1, revision: '1', <<: *M1, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.M2, revision: '1', <<: *M2, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.P, revision: '1', <<: *P, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.a, revision: '1', <<: *a, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.B, revision: '1', <<: *B, domain: '0 < B < 1'}
+- {id: planetlib.dynamics.binary_orbit.quantity.a1, revision: '1', <<: *a1, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.a2, revision: '1', <<: *a2, domain: 'Negative real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1', <<: *t, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.t0, revision: '1', <<: *t0, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.L0, revision: '1', <<: *L0, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.h, revision: '1', <<: *h, domain: 'h^2 + k^2 < 1'}
+- {id: planetlib.dynamics.binary_orbit.quantity.k, revision: '1', <<: *k, domain: 'h^2 + k^2 < 1'}
+- {id: planetlib.dynamics.binary_orbit.quantity.F, revision: '1', <<: *F, domain: 'Real',
+  coordinates: [{id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}]}
+- {id: planetlib.dynamics.binary_orbit.quantity.b, revision: '1', <<: *b, domain: '1/2 <= b < 1'}
+- {id: planetlib.dynamics.binary_orbit.quantity.X, revision: '1', <<: *X, domain: 'Real',
+  coordinates: [{id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}]}
+- {id: planetlib.dynamics.binary_orbit.quantity.Y, revision: '1', <<: *Y, domain: 'Real',
+  coordinates: [{id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}]}
+- {id: planetlib.dynamics.binary_orbit.quantity.incl, revision: '1', <<: *incl, domain: '0 <= incl <= pi'}
+- {id: planetlib.dynamics.binary_orbit.quantity.node, revision: '1', <<: *node, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.N, revision: '1', <<: *N, domain: 'Real',
+  coordinates: [{id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}]}
+- {id: planetlib.dynamics.binary_orbit.quantity.E, revision: '1', <<: *E, domain: 'Real',
+  coordinates: [{id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}]}
+- {id: planetlib.dynamics.binary_orbit.quantity.Z, revision: '1', <<: *Z, domain: 'Real',
+  coordinates: [{id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}]}
+- {id: planetlib.dynamics.binary_orbit.quantity.T, revision: '1', <<: *T, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.c, revision: '1', <<: *c, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.t1, revision: '1', <<: *t1, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.t2, revision: '1', <<: *t2, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.gamma, revision: '1', <<: *gamma, domain: 'Real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.C, revision: '1', <<: *C, domain: 'Positive real'}
+- {id: planetlib.dynamics.binary_orbit.quantity.v, revision: '1', <<: *v, domain: 'Real'}
+mathematical_models:
+- id: planetlib.dynamics.binary_orbit.model
+  revision: '1'
+  description: Connect a primary-oriented orbit to two emission times and the radial velocity of the primary.
+  scope: Bound Newtonian two-body motion with fixed orbital elements and nonrelativistic speeds. Positive line
+    of sight and radial velocity point away from the observer.
+  quantities:
+    G: {role: input, quantity: {id: planetlib.dynamics.binary_orbit.quantity.G, revision: '1'}}
+    M1: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.M1, revision: '1'}}
+    M2: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.M2, revision: '1'}}
+    P: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.P, revision: '1'}}
+    a: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.a, revision: '1'}}
+    B: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.B, revision: '1'}}
+    a1: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.a1, revision: '1'}}
+    a2: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.a2, revision: '1'}}
+    t: {role: coordinate, quantity: {id: planetlib.dynamics.binary_orbit.quantity.t, revision: '1'}}
+    t0: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.t0, revision: '1'}}
+    L0: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.L0, revision: '1'}}
+    h: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.h, revision: '1'}}
+    k: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.k, revision: '1'}}
+    F: {role: unknown, quantity: {id: planetlib.dynamics.binary_orbit.quantity.F, revision: '1'}}
+    b: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.b, revision: '1'}}
+    X: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.X, revision: '1'}}
+    Y: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.Y, revision: '1'}}
+    incl: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.incl, revision: '1'}}
+    node: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.node, revision: '1'}}
+    N: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.N, revision: '1'}}
+    E: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.E, revision: '1'}}
+    Z: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.Z, revision: '1'}}
+    T: {role: input, quantity: {id: planetlib.dynamics.binary_orbit.quantity.T, revision: '1'}}
+    c: {role: input, quantity: {id: planetlib.dynamics.binary_orbit.quantity.c, revision: '1'}}
+    t1: {role: unknown, quantity: {id: planetlib.dynamics.binary_orbit.quantity.t1, revision: '1'}}
+    t2: {role: unknown, quantity: {id: planetlib.dynamics.binary_orbit.quantity.t2, revision: '1'}}
+    gamma: {role: parameter, quantity: {id: planetlib.dynamics.binary_orbit.quantity.gamma, revision: '1'}}
+    C: {role: input, quantity: {id: planetlib.dynamics.binary_orbit.quantity.C, revision: '1'}}
+    v: {role: derived, quantity: {id: planetlib.dynamics.binary_orbit.quantity.v, revision: '1'}}
+  relations:
+  - id: relative_scale
+    role: Relative scale
+    equation: {id: planetlib.dynamics.binary_orbit.relative_scale, revision: '1'}
+    quantities: {G: G, M1: M1, M2: M2, P: P, a: a}
+  - id: mass_fraction
+    role: Mass partition
+    equation: {id: planetlib.dynamics.binary_orbit.mass_fraction, revision: '1'}
+    quantities: {M1: M1, M2: M2, B: B}
+  - id: primary_scale
+    role: Primary orbit
+    equation: {id: planetlib.dynamics.binary_orbit.primary_scale, revision: '1'}
+    quantities: {a: a, B: B, a1: a1}
+  - id: companion_scale
+    role: Companion orbit
+    equation: {id: planetlib.dynamics.binary_orbit.companion_scale, revision: '1'}
+    quantities: {a: a, B: B, a2: a2}
+  - id: kepler
+    kind: constraint
+    role: Kepler equation
+    equation: {id: planetlib.dynamics.binary_orbit.kepler, revision: '1'}
+    quantities: {P: P, t: t, t0: t0, L0: L0, h: h, k: k, F: F}
+  - id: shape
+    role: Ellipse geometry
+    equation: {id: planetlib.dynamics.binary_orbit.shape, revision: '1'}
+    quantities: {h: h, k: k, b: b}
+  - id: plane_x
+    role: In-plane position
+    equation: {id: planetlib.dynamics.binary_orbit.plane_x, revision: '1'}
+    quantities: {t: t, h: h, k: k, F: F, b: b, X: X}
+  - id: plane_y
+    role: In-plane position
+    equation: {id: planetlib.dynamics.binary_orbit.plane_y, revision: '1'}
+    quantities: {t: t, h: h, k: k, F: F, b: b, Y: Y}
+  - id: north
+    role: Sky orientation
+    equation: {id: planetlib.dynamics.binary_orbit.north, revision: '1'}
+    quantities: {t: t, X: X, Y: Y, incl: incl, node: node, N: N}
+  - id: east
+    role: Sky orientation
+    equation: {id: planetlib.dynamics.binary_orbit.east, revision: '1'}
+    quantities: {t: t, X: X, Y: Y, incl: incl, node: node, E: E}
+  - id: away
+    role: Receding displacement
+    equation: {id: planetlib.dynamics.binary_orbit.away, revision: '1'}
+    quantities: {t: t, Y: Y, incl: incl, Z: Z}
+  - id: primary_time
+    kind: constraint
+    role: Primary emission
+    equation: {id: planetlib.dynamics.binary_orbit.primary_time, revision: '1'}
+    quantities: {a1: a1, Z: Z, T: T, c: c, t1: t1}
+  - id: companion_time
+    kind: constraint
+    role: Companion emission
+    equation: {id: planetlib.dynamics.binary_orbit.companion_time, revision: '1'}
+    quantities: {a2: a2, Z: Z, T: T, c: c, t2: t2}
+  - id: radial_velocity
+    role: Spectroscopic prediction
+    equation: {id: planetlib.dynamics.binary_orbit.radial_velocity, revision: '1'}
+    quantities: {a1: a1, t: t, Z: Z, t1: t1, gamma: gamma, C: C, v: v}
+assessments:
+- id: planetlib.dynamics.binary_orbit.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.dynamics.binary_orbit.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.dynamics.binary_orbit.definition
+  context: planetlib.dynamics.binary_orbit.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.dynamics.binary_orbit.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.dynamics.binary_orbit.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.dynamics.binary_orbit.definition
+  context: planetlib.dynamics.binary_orbit.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.dynamics.binary_orbit.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.dynamics.binary_orbit.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.dynamics.binary_orbit.definition
+  context: planetlib.dynamics.binary_orbit.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.dynamics.binary_orbit.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.dynamics.binary_orbit.mathematical_consistency.initial
+  action: Check limiting cases and symbolic identities.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.dynamics.binary_orbit.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.dynamics.binary_orbit.source_correspondence.initial
+  action: Compare conventions, units and signs against the pinned sources.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.dynamics.binary_orbit.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.dynamics.binary_orbit.physical_applicability.initial
+  action: Specify the system and accuracy target and compare independent evidence.
+  completion: Record a separate assessment with evidence for this claim.

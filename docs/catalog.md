@@ -123,6 +123,12 @@ Apply it to both fluxes before dividing. The [exact examples](../tests/test_tran
 show why averaging individual depths can give a different answer. Binning
 fitted pixel depths for a statistical analysis is a separate operation.
 
+## Binary motion and astrometry
+
+| Model | Scope |
+| --- | --- |
+| [Binary orbit](../catalog/dynamics/binary_orbit.yaml) | Solve for eccentric longitude, rotate to north, east and receding axes, and evaluate the primary RV at emission. Use a separate light travel time for each component. |
+
 ## Eclipse observations and entropy evolution
 
 The flux ratio, contributions and group entropy models come from the [WASP-18b example](https://github.com/HajimeKawahara/exojax-examples/tree/8556bdb76ac07dd7e1d8a3cba68cf7eaf3fbbb86/rce/wasp18b).
