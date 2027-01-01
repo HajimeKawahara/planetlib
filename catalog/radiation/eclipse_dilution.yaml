@@ -1,0 +1,171 @@
+schema_version: '0.6'
+model:
+  id: planetlib.radiation.eclipse_dilution
+  name: Secondary eclipse depth with constant third light
+  description: Convert a companion-to-primary flux ratio into the fractional loss of the total observed flux.
+  implementation: &catalog
+    repository: https://github.com/HajimeKawahara/planetlib
+    revision: definition:1
+    entry_points: [catalog/radiation/eclipse_dilution.yaml]
+subjects:
+- id: planetlib.radiation.eclipse_dilution.definition
+  implementation: *catalog
+  selected_files: {catalog/radiation/eclipse_dilution.yaml: null}
+contexts:
+- id: planetlib.radiation.eclipse_dilution.extraction
+  scope: One passband and a complete occultation of the companion with unchanged primary and contaminating
+    fluxes.
+evidence:
+- id: planetlib.radiation.eclipse_dilution.source
+  kind: implementation
+  summary: The baseline and depth use the same dilution convention as the nominal full eclipses in both DA fits.
+  scope: One passband and a complete occultation of the companion with unchanged primary and contaminating
+    fluxes.
+  sources:
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slb5_epochs/model.py#L27-L37
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/slc6/secondary.py#L89-L98
+  - https://github.com/HajimeKawahara/GaiaTessSLB/blob/425ad718c20d1eac1613ba15372acb72d5b54b2c/scripts/model_records/definitions.py#L174-L183
+  provenance:
+    role: implementation
+    location: GaiaTessSLB joint DA fits for SLB5 and SLB6 at commit 425ad71.
+    inspection: partial
+    note: The providers report a nominal depth in ppm. The fractional result here precedes that conversion and
+      any photometric signal rescaling.
+assumptions:
+- statement: All fluxes use the same detector response. The primary has positive flux and third light is
+    measured relative to the unobscured pair.
+  evidence: &source [planetlib.radiation.eclipse_dilution.source]
+limitations:
+- statement: The input ratio may come from the eclipse flux-ratio model for a planet, or another source with
+    matching band and epoch. Partial occultation and temporal variability require additional inputs.
+  evidence: *source
+domains:
+- kind: scientific_applicability
+  status: unknown
+  description: The constant third-light model describes a selected secondary eclipse to the required accuracy.
+  conditions: []
+  evidence: *source
+claims:
+- id: planetlib.radiation.eclipse_dilution.mathematical_consistency
+  revision: '1'
+  kind: theoretical
+  statement: The fractional loss equals the missing companion flux divided by the flux of all three sources.
+  scope: One passband and a complete occultation of the companion with unchanged primary and contaminating
+    fluxes.
+  mathematical_models: &models
+  - {id: planetlib.radiation.eclipse_dilution.model, revision: '1'}
+- id: planetlib.radiation.eclipse_dilution.source_correspondence
+  revision: '1'
+  kind: theoretical
+  statement: The baseline and depth use the same dilution convention as the nominal full eclipses in both DA
+    fits.
+  scope: One passband and a complete occultation of the companion with unchanged primary and contaminating
+    fluxes.
+  mathematical_models: *models
+- id: planetlib.radiation.eclipse_dilution.physical_applicability
+  revision: '1'
+  kind: physical_validation
+  statement: The constant third-light model describes a selected secondary eclipse to the required accuracy.
+  scope: One passband and a complete occultation of the companion with unchanged primary and contaminating
+    fluxes.
+  mathematical_models: *models
+equations:
+- id: planetlib.radiation.eclipse_dilution.baseline
+  revision: '1'
+  description: Normalize the out-of-eclipse baseline to the primary.
+  scope: Both ratios refer to the same unobscured system.
+  sympy:
+    expression: >-
+      Equality(Symbol('D'), Mul(Add(Symbol('ell'), Integer(1)), Add(Symbol('f'), Integer(1))))
+  symbols:
+    f: &f {latex: 'f', description: 'Unobscured companion flux divided by primary flux.', unit: '1'}
+    ell: &ell {latex: '\ell_3', description: 'Third-source flux divided by the combined unobscured primary and companion flux.', unit: '1'}
+    D: &D {latex: 'D', description: 'Total out-of-eclipse flux in units of primary flux.', unit: '1'}
+  evidence: *source
+- id: planetlib.radiation.eclipse_dilution.depth
+  revision: '1'
+  description: Remove all companion light from the total baseline.
+  scope: Use the positive baseline in primary flux units.
+  sympy:
+    expression: >-
+      Equality(Symbol('delta'), Mul(Pow(Symbol('D'), Integer(-1)), Symbol('f')))
+  symbols:
+    f: *f
+    D: *D
+    delta: &delta {latex: '\delta_2', description: 'Fraction of total light lost during complete companion occultation.', unit: '1'}
+  evidence: *source
+quantities:
+- {id: planetlib.radiation.eclipse_dilution.quantity.f, revision: '1', <<: *f, domain: 'Nonnegative real'}
+- {id: planetlib.radiation.eclipse_dilution.quantity.ell, revision: '1', <<: *ell, domain: 'Nonnegative real'}
+- {id: planetlib.radiation.eclipse_dilution.quantity.D, revision: '1', <<: *D, domain: 'D >= 1'}
+- {id: planetlib.radiation.eclipse_dilution.quantity.delta, revision: '1', <<: *delta, domain: '0 <= delta < 1'}
+mathematical_models:
+- id: planetlib.radiation.eclipse_dilution.model
+  revision: '1'
+  description: Convert a companion-to-primary flux ratio into the fractional loss of the total observed flux.
+  scope: One passband and a complete occultation of the companion with unchanged primary and contaminating
+    fluxes.
+  quantities:
+    f: {role: input, quantity: {id: planetlib.radiation.eclipse_dilution.quantity.f, revision: '1'}}
+    ell: {role: input, quantity: {id: planetlib.radiation.eclipse_dilution.quantity.ell, revision: '1'}}
+    D: {role: derived, quantity: {id: planetlib.radiation.eclipse_dilution.quantity.D, revision: '1'}}
+    delta: {role: derived, quantity: {id: planetlib.radiation.eclipse_dilution.quantity.delta, revision: '1'}}
+  relations:
+  - id: baseline
+    role: Total flux
+    equation: {id: planetlib.radiation.eclipse_dilution.baseline, revision: '1'}
+    quantities: {f: f, ell: ell, D: D}
+  - id: depth
+    role: Full eclipse
+    equation: {id: planetlib.radiation.eclipse_dilution.depth, revision: '1'}
+    quantities: {f: f, D: D, delta: delta}
+assessments:
+- id: planetlib.radiation.eclipse_dilution.mathematical_consistency.initial
+  kind: evidence_support
+  claim: planetlib.radiation.eclipse_dilution.mathematical_consistency
+  claim_revision: '1'
+  subject: planetlib.radiation.eclipse_dilution.definition
+  context: planetlib.radiation.eclipse_dilution.extraction
+  method: &review {id: initial, revision: '1', description: Record the open question at extraction.}
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.eclipse_dilution.source_correspondence.initial
+  kind: evidence_support
+  claim: planetlib.radiation.eclipse_dilution.source_correspondence
+  claim_revision: '1'
+  subject: planetlib.radiation.eclipse_dilution.definition
+  context: planetlib.radiation.eclipse_dilution.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+- id: planetlib.radiation.eclipse_dilution.physical_applicability.initial
+  kind: evidence_support
+  claim: planetlib.radiation.eclipse_dilution.physical_applicability
+  claim_revision: '1'
+  subject: planetlib.radiation.eclipse_dilution.definition
+  context: planetlib.radiation.eclipse_dilution.extraction
+  method: *review
+  evidence: *source
+  status: unknown
+  origin: reviewed
+  reasons: [No independent assessment of this claim has been recorded.]
+follow_ups:
+- id: planetlib.radiation.eclipse_dilution.review.mathematical_consistency
+  target_kind: assessment
+  target: planetlib.radiation.eclipse_dilution.mathematical_consistency.initial
+  action: Check limiting cases and symbolic identities.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.eclipse_dilution.review.source_correspondence
+  target_kind: assessment
+  target: planetlib.radiation.eclipse_dilution.source_correspondence.initial
+  action: Compare conventions, units and signs against the pinned sources.
+  completion: Record a separate assessment with evidence for this claim.
+- id: planetlib.radiation.eclipse_dilution.review.physical_applicability
+  target_kind: assessment
+  target: planetlib.radiation.eclipse_dilution.physical_applicability.initial
+  action: Specify the system and accuracy target and compare independent evidence.
+  completion: Record a separate assessment with evidence for this claim.
